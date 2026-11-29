@@ -136,9 +136,14 @@ class ApplyVacanciesAIMixin:
                     skills_row = ", ".join(full_resume["skill_set"])
                     parts.append(skills_row)
 
-                if "experience" in full_resume:
+                experience_items = full_resume.get("experience") or []
+                if not isinstance(experience_items, list):
+                    experience_items = []
+                if experience_items:
                     parts.append("\n---------- ОПЫТ РАБОТЫ ----------")
-                    for exp in full_resume.get("experience", []):
+                    for exp in experience_items:
+                        if not isinstance(exp, dict):
+                            continue
                         company = exp.get("company", "Не указано")
                         position = exp.get("position", "Не указано")
                         start = exp.get("start", "")
