@@ -161,11 +161,7 @@ def format_stats_message(
 ) -> str:
     """Render aggregate-only account statistics suitable for Telegram."""
     profiles = report.get("profiles", {})
-    names = (
-        sorted(set(selected_profiles))
-        if selected_profiles is not None
-        else sorted(profiles)
-    )
+    names = sorted(set(selected_profiles)) if selected_profiles is not None else sorted(profiles)
     period = title or f"Статистика за {report.get('date', 'выбранный период')}"
     lines = [f"📊 HH Ops — {period}"]
     if not names:
@@ -295,19 +291,14 @@ class TelegramStatsBot:
                 )
             except (OSError, json.JSONDecodeError, AttributeError):
                 pass
-        if (self.config_dir / "config.json").exists() or (
-            self.config_dir / "data"
-        ).exists():
+        if (self.config_dir / "config.json").exists() or (self.config_dir / "data").exists():
             names.add("default")
         if self.config_dir.exists():
             for child in self.config_dir.iterdir():
                 if (
                     child.is_dir()
                     and PROFILE_NAME_RE.fullmatch(child.name)
-                    and (
-                        (child / "config.json").exists()
-                        or (child / "data").exists()
-                    )
+                    and ((child / "config.json").exists() or (child / "data").exists())
                 ):
                     names.add(child.name)
         names.update(self._daily_profile_settings())
@@ -479,8 +470,7 @@ class TelegramStatsBot:
         state_text = "включена" if enabled else "выключена"
         self._send_text(
             chat_id,
-            f"Ежедневная статистика {state_text}: {changed}.\n"
-            "Текущие настройки: /notify status",
+            f"Ежедневная статистика {state_text}: {changed}.\nТекущие настройки: /notify status",
         )
 
     def handle_update(self, update: dict[str, Any]) -> None:
@@ -546,11 +536,7 @@ class TelegramStatsBot:
         )
 
         sent_date = self.state.get("daily_sent_date")
-        sent_chats = (
-            set(self.state.get("daily_sent_chat_ids", []))
-            if sent_date == today_key
-            else set()
-        )
+        sent_chats = set(self.state.get("daily_sent_chat_ids", [])) if sent_date == today_key else set()
         for chat_id in sorted(self.allowed_chat_ids):
             if chat_id in sent_chats:
                 continue
