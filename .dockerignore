@@ -39,6 +39,9 @@ htmlcov/
 tmp/
 output/
 logs/
+# Runtime HH profile configs contain OAuth tokens, cookies and provider keys.
+config/*
+!config/.gitkeep
 .ruff_cache/
 .env
 .env.local
