@@ -71,9 +71,7 @@ def telegram_api_call(
         with urlopen(request, timeout=timeout) as response:
             body = json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise TelegramAPIError(
-            f"Telegram {method} request failed ({type(exc).__name__})"
-        ) from None
+        raise TelegramAPIError(f"Telegram {method} request failed ({type(exc).__name__})") from None
     if not isinstance(body, dict) or body.get("ok") is not True:
         raise TelegramAPIError(f"Telegram {method} returned ok=false")
     return body.get("result")
