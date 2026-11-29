@@ -856,7 +856,6 @@ def test_upstream_followup_revalidates_applicant_turn_and_is_one_shot(tmp_path) 
     assert worker.is_still_current(decision)
     worker.collect_candidate_chats = Mock(return_value=[{"id": "c"}])
     worker.make_decision = Mock(return_value=decision)
-    worker.send_reply = Mock(return_value=True)
     stats = worker.run()
     assert stats["sent"] == 1
     writer.chat_reply.assert_not_called()
