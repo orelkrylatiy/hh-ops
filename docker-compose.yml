@@ -51,6 +51,9 @@ services:
       - .:/app
       - /etc/localtime:/etc/localtime:ro
     restart: unless-stopped
+    depends_on:
+      hh_applicant_tool:
+        condition: service_healthy
     healthcheck:
       disable: true
     environment:
