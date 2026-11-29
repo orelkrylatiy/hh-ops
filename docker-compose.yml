@@ -35,3 +35,31 @@ services:
       REPLY_CHATS: "${REPLY_CHATS:-100}"
       CLEANUP_DELETE_CHAT: "${CLEANUP_DELETE_CHAT:-1}"
       HH_PROFILE_PARALLELISM: "${HH_PROFILE_PARALLELISM:-10}"
+
+  hh_telegram_bot:
+    profiles:
+      - telegram
+    container_name: hh_telegram_bot
+    image: hh_applicant_tool:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    user: docker
+    entrypoint: ["python", "/app/scripts/telegram_bot.py"]
+    volumes:
+      - .:/app
+      - /etc/localtime:/etc/localtime:ro
+    restart: unless-stopped
+    depends_on:
+      hh_applicant_tool:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    environment:
+      CONFIG_DIR: /app/config
+      TZ: "${TZ:-Europe/Moscow}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      HH_OPS_TELEGRAM_BOT_TOKEN: "${HH_OPS_TELEGRAM_BOT_TOKEN:-}"
+      HH_OPS_TELEGRAM_ALLOWED_CHAT_IDS: "${HH_OPS_TELEGRAM_ALLOWED_CHAT_IDS:-}"
+      HH_OPS_TELEGRAM_DAILY_HOUR: "${HH_OPS_TELEGRAM_DAILY_HOUR:-9}"

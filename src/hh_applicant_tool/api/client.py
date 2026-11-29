@@ -55,11 +55,16 @@ class BaseClient:
     session: Session | None = None
     delay: float | None = None
     timeout: float | tuple[float, float] | None = DEFAULT_TIMEOUT
+    # Retry only idempotent GET requests. Never replay application/message POSTs.
+    max_retries: int = 2
+    retry_backoff: float = 0.25
     _previous_request_time: float = 0.0
 
     def __post_init__(self) -> None:
         assert self.base_url.endswith("/"), "base_url must ends with /"
         self.delay = self.delay or DEFAULT_DELAY
+        self.max_retries = max(0, int(self.max_retries))
+        self.retry_backoff = max(0.0, float(self.retry_backoff))
         if self.user_agent is None:
             self.user_agent = generate_android_useragent()
 
@@ -76,6 +81,8 @@ class BaseClient:
     def _default_headers(self) -> dict[str, str]:
         return {
             "User-Agent": self.user_agent,
+            "Accept": "application/json",
+            "X-Force-App-Access": "true",
             "X-HH-App-Active": "true",
             "Accept-Language": ACCEPT_LANGUAGE,
         }
@@ -94,26 +101,46 @@ class BaseClient:
         params = dict(params or {})
         params.update(kwargs)
         url = self.resolve_url(endpoint)
+        has_body = method in ["POST", "PUT"]
+        payload = {
+            ["data", "json"][as_json] if has_body else "params": params
+        }
+        attempts = 1 + self.max_retries if method == "GET" else 1
+
         with self.lock:
-            if (
-                delay := (self.delay if delay is None else delay)
-                - time.monotonic()
-                + self._previous_request_time
-            ) > 0:
-                logger.debug("wait %fs before request", delay)
-                time.sleep(delay)
-            has_body = method in ["POST", "PUT"]
-            payload = {
-                ["data", "json"][as_json] if has_body else "params": params
-            }
-            response = self.session.request(
-                method,
-                url,
-                **payload,
-                headers=self._default_headers(),
-                allow_redirects=False,
-                timeout=self.timeout,
-            )
+            for attempt in range(attempts):
+                if (
+                    wait := (self.delay if delay is None else delay)
+                    - time.monotonic()
+                    + self._previous_request_time
+                ) > 0:
+                    logger.debug("wait %fs before request", wait)
+                    time.sleep(wait)
+                try:
+                    response = self.session.request(
+                        method,
+                        url,
+                        **payload,
+                        headers=self._default_headers(),
+                        allow_redirects=False,
+                        timeout=self.timeout,
+                    )
+                except (requests.ConnectionError, requests.Timeout):
+                    self._previous_request_time = time.monotonic()
+                    if method != "GET" or attempt + 1 >= attempts:
+                        raise
+                    logger.warning(
+                        "HH GET request failed; retrying (%d/%d)",
+                        attempt + 1,
+                        attempts,
+                    )
+                    if self.retry_backoff:
+                        time.sleep(self.retry_backoff * (attempt + 1))
+                    continue
+                else:
+                    self._previous_request_time = time.monotonic()
+                    break
+
             try:
                 # API не отдаёт Content-Length и может вернуть пустое тело
                 # (например, при отклике на вакансию)
@@ -131,7 +158,6 @@ class BaseClient:
                     url,
                     params or "-",
                 )
-                self._previous_request_time = time.monotonic()
         errors.ApiError.raise_for_status(response, rv)
         assert 300 > response.status_code >= 200, (
             f"Unexpected status code for {method} {url}: {response.status_code}"
@@ -248,6 +274,8 @@ class ApiClient(BaseClient):
             user_agent=self.user_agent,
             session=self.session,
             timeout=self.timeout,
+            max_retries=self.max_retries,
+            retry_backoff=self.retry_backoff,
         )
 
     def _default_headers(self) -> dict[str, str]:

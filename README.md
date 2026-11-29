@@ -573,7 +573,7 @@ CI также smoke-тестирует shell-safe cron runtime env и парал
 ## Upstream compatibility (November 2026)
 
 Selected behavioural fixes from [s3rgeym/hh-applicant-tool](https://github.com/s3rgeym/hh-applicant-tool)
-v2.5.5 have been adapted to our profile-aware HH worker. This is **not**
+v2.5.8 and later have been adapted to our profile-aware HH worker. This is **not**
 a Git merge or a replacement of our architecture; the projects have diverged.
 
 Live chat scans now wait 15 minutes before replying to a human employer and
@@ -595,4 +595,55 @@ Optional outbound flows default to **off**:
 
 Check with ./scripts/reply.sh --profile default --chats 20 --dry-run
 before enabling live automation. See docs/UPSTREAM_SYNC_2026-11-18.md for
-detailed parity decisions and the remaining differences.
+detailed parity decisions and the remaining differences. The November 29 review is in
+[docs/UPSTREAM_SYNC_2026-11-29.md](docs/UPSTREAM_SYNC_2026-11-29.md).
+
+## Telegram Bot: Статистика По Аккаунтам
+
+В HH Ops есть отдельный необязательный Telegram-бот для оперативной статистики.
+Он не использует `HH_TELEGRAM`: это поле остаётся контактным Telegram кандидата,
+который может передаваться работодателю.
+
+Бот работает в отдельном Docker Compose profile и по умолчанию не запускается.
+Он читает локальные логи и privacy-safe отчёты, не вызывает HH API, не отправляет
+отклики и не читает тексты переписок.
+
+Добавьте в локальный `.env`:
+
+```dotenv
+HH_OPS_TELEGRAM_BOT_TOKEN=
+HH_OPS_TELEGRAM_ALLOWED_CHAT_IDS=
+HH_OPS_TELEGRAM_DAILY_HOUR=9
+```
+
+Создайте бота через `@BotFather`, отправьте ему сообщение и получите числовой
+chat ID через Telegram Bot API `getUpdates`. Укажите только доверенные chat ID
+в `HH_OPS_TELEGRAM_ALLOWED_CHAT_IDS`; несколько ID разделяются запятыми.
+Без allowlist бот не запускается и не отвечает посторонним чатам.
+
+Запуск:
+
+```bash
+docker compose --profile telegram up -d hh_telegram_bot
+docker compose logs -f hh_telegram_bot
+```
+
+Команды:
+
+- `/stats` — статистика за сегодня по всем профилям;
+- `/stats default` — статистика выбранного профиля;
+- `/stats yesterday` — предыдущий день;
+- `/stats all 7d` — сводка за последние семь дней;
+- `/notify status` — настройки ежедневных уведомлений;
+- `/notify default on` — включить ежедневную статистику профиля;
+- `/notify default off` — выключить её;
+- `/notify all on` / `/notify all off` — настройка всех найденных профилей.
+
+Ежедневная сводка за предыдущий день отправляется после `HH_OPS_TELEGRAM_DAILY_HOUR`
+(по умолчанию 09:00 в часовом поясе `TZ`). Для новых профилей уведомления выключены,
+пока оператор явно не включит их командой `/notify`.
+
+Настройки профилей и offset Telegram polling сохраняются в
+`config/telegram_bot_settings.json` и `config/telegram_bot_state.json` с правами
+доступа 0600. Не добавляйте эти runtime-файлы, токены или chat ID в Git.
+
