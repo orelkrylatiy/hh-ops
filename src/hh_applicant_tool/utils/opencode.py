@@ -95,8 +95,8 @@ def _run_kimi_api(
         "model": model,
         "messages": [{"role": "user", "content": content}],
         "max_tokens": int(os.environ.get("HH_KIMI_MAX_TOKENS", "2048")),
-        "temperature": 0.6,
-        "thinking": {"type": "disabled"},
+        "temperature": 1.0,
+        "reasoning_effort": "high",
     }
     request = urllib.request.Request(
         f"{base_url}/chat/completions",

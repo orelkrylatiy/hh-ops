@@ -43,6 +43,8 @@ def test_kimi_api_receives_image_and_returns_answer(tmp_path, monkeypatch) -> No
     assert answer == "A red square."
     assert captured["url"] == "https://api.moonshot.ai/v1/chat/completions"
     assert captured["payload"]["model"] == "kimi-k3.1-pro"
+    assert captured["payload"]["reasoning_effort"] == "high"
+    assert "thinking" not in captured["payload"]
     image_part = captured["payload"]["messages"][0]["content"][1]
     assert image_part["type"] == "image_url"
     assert image_part["image_url"]["url"].endswith(base64.b64encode(image_bytes).decode())
