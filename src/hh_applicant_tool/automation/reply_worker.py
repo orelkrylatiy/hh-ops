@@ -36,6 +36,10 @@ EMPLOYER_ROLE = "EMPLOYER"
 APPLICANT_ROLE = "APPLICANT"
 MAX_CONTEXT_MESSAGES = 30
 MAX_REPLY_CHARS = 360
+FOLLOWUP_MESSAGE = (
+    "Здравствуйте! Хотел уточнить, удалось ли ознакомиться с моим откликом. "
+    "Буду благодарен за обратную связь."
+)
 
 ACTION_REPLY = "REPLY_TEXT"
 ACTION_IGNORE = "IGNORE"
@@ -926,6 +930,11 @@ class ReplyWorker:
 
     def generate_reply(self, decision: ReplyDecision) -> str | None:
         reason = getattr(decision, "reason", "")
+        # A follow-up is sent after our own application message, so there is no
+        # new employer message for the model to answer. Keep it deterministic:
+        # generated replies here can invent recruiter statements or contacts.
+        if decision.action == ACTION_FOLLOWUP:
+            return FOLLOWUP_MESSAGE
         if self.config.dry_run:
             if decision.action == ACTION_QUICK_REPLY:
                 return f"[preview: выбор из {len(decision.quick_options)} вариантов]"
