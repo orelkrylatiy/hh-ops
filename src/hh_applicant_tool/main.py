@@ -102,7 +102,8 @@ class BaseNamespace(argparse.Namespace):
 class HHApplicantTool(MegaTool):
     """Утилита для автоматизации действий соискателя на сайте hh.ru.
 
-    Исходники и предложения: <https://github.com/s3rgeym/hh-applicant-tool>
+    Исходники HH Ops: <https://github.com/orelkrylatiy/hh-ops>
+    Upstream project: <https://github.com/s3rgeym/hh-applicant-tool>
 
     Группа поддержки: <https://t.me/hh_applicant_tool>
     """
