@@ -1,8 +1,72 @@
 from __future__ import annotations
 
+import base64
 import json
 
 from hh_applicant_tool.utils import opencode
+
+
+def test_kimi_api_receives_image_and_returns_answer(tmp_path, monkeypatch) -> None:
+    image_path = tmp_path / "sample.png"
+    image_bytes = b"synthetic-png-image"
+    image_path.write_bytes(image_bytes)
+    captured = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {"choices": [{"message": {"content": "A red square."}}]}
+            ).encode()
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["payload"] = json.loads(request.data)
+        captured["timeout"] = timeout
+        return FakeResponse()
+
+    monkeypatch.setenv("KIMI_API_KEY", "test-token")
+    monkeypatch.setattr(opencode.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(
+        opencode,
+        "spawn_opencode",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("OpenCode should not run")),
+    )
+
+    answer = opencode.run_opencode("Describe the image.", files=[image_path])
+
+    assert answer == "A red square."
+    assert captured["url"] == "https://api.moonshot.ai/v1/chat/completions"
+    assert captured["payload"]["model"] == "kimi-k3.1-pro"
+    image_part = captured["payload"]["messages"][0]["content"][1]
+    assert image_part["type"] == "image_url"
+    assert image_part["image_url"]["url"].endswith(base64.b64encode(image_bytes).decode())
+
+
+def test_kimi_api_failure_falls_back_to_opencode(monkeypatch) -> None:
+    monkeypatch.setattr(opencode, "_run_kimi_api", lambda *_args, **_kwargs: None)
+
+    class FakeProcess:
+        pid = 1
+        returncode = 0
+
+        def communicate(self, timeout):
+            del timeout
+            return (
+                '{"type":"step_start","part":{}}\n'
+                '{"type":"text","part":{"text":"OpenCode answer"}}\n'
+                '{"type":"step_finish","part":{"reason":"stop"}}',
+                "",
+            )
+
+    monkeypatch.setattr(opencode, "spawn_opencode", lambda *_args, **_kwargs: FakeProcess())
+
+    assert opencode.run_opencode("Reply.") == "OpenCode answer"
 
 
 def test_opencode_captcha_preserves_cyrillic_phrase(tmp_path, monkeypatch) -> None:

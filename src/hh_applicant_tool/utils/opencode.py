@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
+import mimetypes
 import os
 import re
 import shutil
 import signal
 import subprocess
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -26,6 +30,107 @@ from ..constants import (
 logger = logging.getLogger(__name__)
 
 _OPENCODE_DIAGNOSTIC_LIMIT = 4000
+_KIMI_DEFAULT_BASE_URL = "https://api.moonshot.ai/v1"
+_KIMI_DEFAULT_MODEL = "kimi-k3.1-pro"
+
+
+def _kimi_api_key() -> str | None:
+    """Read Kimi credentials from the process environment or project .env."""
+    key = os.environ.get("KIMI_API_KEY", "").strip()
+    if key:
+        return key
+    env_path = Path(__file__).resolve().parents[3] / ".env"
+    try:
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#") and "=" in stripped:
+                name, _, value = stripped.partition("=")
+                if name.strip() == "KIMI_API_KEY":
+                    return value.strip().strip("\"'") or None
+    except OSError:
+        pass
+    return None
+
+
+def _run_kimi_api(
+    prompt: str,
+    *,
+    files: Sequence[str | Path] = (),
+    timeout: float = 120,
+) -> str | None:
+    """Try Kimi K3.1 Pro first, including attached images; return None to fall back."""
+    api_key = _kimi_api_key()
+    if not api_key:
+        logger.info("Kimi API key is not configured; using OpenCode fallback")
+        return None
+
+    content: str | list[dict[str, object]] = prompt
+    if files:
+        parts: list[dict[str, object]] = [{"type": "text", "text": prompt}]
+        for file_path in files:
+            path = Path(file_path)
+            mime_type, _ = mimetypes.guess_type(path.name)
+            if not mime_type or not mime_type.startswith("image/") or not path.is_file():
+                logger.info("Kimi API cannot attach a non-image file; using OpenCode fallback")
+                return None
+            try:
+                encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+            except OSError as exc:
+                logger.info(
+                    "Kimi API cannot read an image file (%s); using OpenCode fallback",
+                    type(exc).__name__,
+                )
+                return None
+            parts.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime_type};base64,{encoded}"},
+                }
+            )
+        content = parts
+
+    model = os.environ.get("HH_KIMI_MODEL", _KIMI_DEFAULT_MODEL).strip()
+    base_url = os.environ.get("HH_KIMI_BASE_URL", _KIMI_DEFAULT_BASE_URL).rstrip("/")
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": content}],
+        "max_tokens": int(os.environ.get("HH_KIMI_MAX_TOKENS", "2048")),
+        "temperature": 0.6,
+        "thinking": {"type": "disabled"},
+    }
+    request = urllib.request.Request(
+        f"{base_url}/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        logger.warning("Kimi API unavailable (HTTP %s); using OpenCode fallback", exc.code)
+        return None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Kimi API request failed (%s); using OpenCode fallback", type(exc).__name__)
+        return None
+
+    choices = result.get("choices") or []
+    message = choices[0].get("message", {}) if choices else {}
+    answer = message.get("content")
+    if isinstance(answer, list):
+        answer = "".join(
+            block.get("text", "")
+            for block in answer
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    if isinstance(answer, str) and answer.strip():
+        logger.info("Kimi API response received: model=%s chars=%d", model, len(answer.strip()))
+        return answer.strip()
+    logger.warning("Kimi API returned no text; using OpenCode fallback")
+    return None
 
 
 def _redact_opencode_diagnostic(value: str) -> str:
@@ -149,6 +254,9 @@ def run_opencode(
         len(files),
         timeout,
     )
+    kimi_answer = _run_kimi_api(prompt, files=files, timeout=timeout)
+    if kimi_answer is not None:
+        return kimi_answer
     process = spawn_opencode(
         prompt,
         models=models,
