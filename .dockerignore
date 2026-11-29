@@ -42,6 +42,8 @@ logs/
 # Runtime HH profile configs contain OAuth tokens, cookies and provider keys.
 config/*
 !config/.gitkeep
+# Personal resume context must not be baked into the Docker image.
+resumes/context/
 .ruff_cache/
 .env
 .env.local
