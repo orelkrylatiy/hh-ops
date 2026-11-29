@@ -109,7 +109,6 @@ def test_refresh_failure_preserves_original_oauth_error() -> None:
     assert session.request.call_count == 1
 
 
-
 def test_default_headers_include_current_hh_api_access_headers() -> None:
     client = BaseClient(base_url="https://api.example.com/")
 
