@@ -8,12 +8,12 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from scripts.telegram_bot import (
+    TelegramAPIError,
     TelegramStatsBot,
     aggregate_reports,
     format_stats_message,
     parse_allowed_chat_ids,
     telegram_api_call,
-    TelegramAPIError,
 )
 
 
@@ -195,8 +195,6 @@ def test_daily_report_retries_only_chats_that_did_not_receive_it(tmp_path: Path)
         sent_chat_ids.append(chat_id)
         if chat_id == "456" and fail_once["456"]:
             fail_once["456"] = False
-            from scripts.telegram_bot import TelegramAPIError
-
             raise TelegramAPIError("temporary send failure")
 
     bot = TelegramStatsBot(
