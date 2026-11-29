@@ -1,4 +1,4 @@
-# Work Optimization / HH Applicant Tool
+# HH Ops / HH Applicant Tool
 
 Automation worker для работы соискателя на HH.ru: поиск и фильтрация вакансий, ограниченные batch-отклики, AI-сопроводительные, безопасные автоответы работодателям, multi-profile, локальное состояние и cron/Docker deployment.
 
