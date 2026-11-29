@@ -106,9 +106,7 @@ def test_stats_command_sends_report_only_to_allowlisted_chat(tmp_path: Path) -> 
         api_call=lambda method, payload, **_kwargs: sent.append((method, payload)),
     )
 
-    bot.handle_update(
-        {"message": {"chat": {"id": 123}, "text": "/stats"}}
-    )
+    bot.handle_update({"message": {"chat": {"id": 123}, "text": "/stats"}})
 
     assert len(sent) == 1
     assert sent[0][0] == "sendMessage"
