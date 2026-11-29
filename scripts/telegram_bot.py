@@ -269,8 +269,14 @@ class TelegramStatsBot:
         _atomic_write_json(self.state_path, self.state)
 
     def _daily_profile_settings(self) -> dict[str, bool]:
-        daily = self.settings.setdefault("daily_reports", {})
-        profiles = daily.setdefault("profiles", {})
+        daily = self.settings.get("daily_reports")
+        if not isinstance(daily, dict):
+            daily = {}
+            self.settings["daily_reports"] = daily
+        profiles = daily.get("profiles")
+        if not isinstance(profiles, dict):
+            profiles = {}
+            daily["profiles"] = profiles
         return {
             str(name): bool(enabled)
             for name, enabled in profiles.items()
@@ -288,7 +294,7 @@ class TelegramStatsBot:
                     for name in value.get("profiles", {})
                     if PROFILE_NAME_RE.fullmatch(str(name))
                 )
-            except (OSError, json.JSONDecodeError):
+            except (OSError, json.JSONDecodeError, AttributeError):
                 pass
         if (self.config_dir / "config.json").exists() or (
             self.config_dir / "data"
@@ -366,11 +372,18 @@ class TelegramStatsBot:
             except ValueError:
                 return None
 
-        reports = [
-            report
-            for target in dates
-            if (report := self.report_provider(target)) is not None
-        ]
+        reports: list[dict[str, Any]] = []
+        for target in dates:
+            try:
+                report = self.report_provider(target)
+            except Exception as exc:
+                LOGGER.warning(
+                    "Telegram stats report failed (%s)",
+                    type(exc).__name__,
+                )
+                continue
+            if report is not None:
+                reports.append(report)
         if not reports:
             return None
         if len(reports) == 1:
@@ -414,6 +427,14 @@ class TelegramStatsBot:
         report = self._reports_for_period(period)
         if report is None:
             self._send_text(chat_id, "Не удалось сформировать статистику. Проверьте логи HH Ops.")
+            return
+        if (
+            profile
+            and profile != "all"
+            and profile not in report.get("profiles", {})
+            and profile not in self.available_profiles()
+        ):
+            self._send_text(chat_id, f"Аккаунт {profile} не найден.")
             return
         selected = [profile] if profile and profile != "all" else None
         self._send_text(chat_id, format_stats_message(report, selected))
@@ -509,7 +530,14 @@ class TelegramStatsBot:
         if not enabled_profiles:
             return False
         target = local_now.date() - timedelta(days=1)
-        report = self.report_provider(target)
+        try:
+            report = self.report_provider(target)
+        except Exception as exc:
+            LOGGER.warning(
+                "Daily Telegram stats report failed (%s)",
+                type(exc).__name__,
+            )
+            return False
         if report is None:
             return False
         message = format_stats_message(
@@ -517,13 +545,25 @@ class TelegramStatsBot:
             enabled_profiles,
             title=f"Ежедневная статистика за {target.isoformat()}",
         )
-        results = [
-            self._send_text(chat_id, message) for chat_id in sorted(self.allowed_chat_ids)
-        ]
-        if results and all(results):
+
+        sent_date = self.state.get("daily_sent_date")
+        sent_chats = (
+            set(self.state.get("daily_sent_chat_ids", []))
+            if sent_date == today_key
+            else set()
+        )
+        for chat_id in sorted(self.allowed_chat_ids):
+            if chat_id in sent_chats:
+                continue
+            if self._send_text(chat_id, message):
+                sent_chats.add(chat_id)
+        self.state["daily_sent_date"] = today_key
+        self.state["daily_sent_chat_ids"] = sorted(sent_chats)
+        if sent_chats == set(self.allowed_chat_ids):
             self.state["last_daily_sent_date"] = today_key
             self._save_state()
             return True
+        self._save_state()
         return False
 
     def run_forever(self) -> None:
@@ -554,7 +594,13 @@ class TelegramStatsBot:
             for update in updates:
                 if not isinstance(update, dict):
                     continue
-                self.handle_update(update)
+                try:
+                    self.handle_update(update)
+                except Exception as exc:
+                    LOGGER.warning(
+                        "Telegram update handler failed (%s)",
+                        type(exc).__name__,
+                    )
                 try:
                     update_id = int(update.get("update_id", -1))
                 except (TypeError, ValueError):
