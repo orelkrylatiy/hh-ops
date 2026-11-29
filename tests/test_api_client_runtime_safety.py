@@ -3,10 +3,12 @@
 from unittest.mock import Mock
 
 import pytest
+import requests
 from requests import Session
 
 from hh_applicant_tool.api.client import DEFAULT_TIMEOUT, ApiClient, BaseClient
 from hh_applicant_tool.api.errors import Forbidden
+from hh_applicant_tool.api.user_agent import MOBILE_MODELS, generate_android_useragent
 
 
 def _successful_response() -> Mock:
@@ -105,3 +107,57 @@ def test_refresh_failure_preserves_original_oauth_error() -> None:
 
     assert caught.value.is_authentication_error
     assert session.request.call_count == 1
+
+
+
+def test_default_headers_include_current_hh_api_access_headers() -> None:
+    client = BaseClient(base_url="https://api.example.com/")
+
+    headers = client._default_headers()
+
+    assert headers["Accept"] == "application/json"
+    assert headers["X-Force-App-Access"] == "true"
+    assert headers["X-HH-App-Active"] == "true"
+
+
+def test_get_retries_connection_error_with_bounded_attempts(monkeypatch) -> None:
+    session = Mock(spec=Session)
+    session.proxies = {}
+    session.request.side_effect = [
+        requests.ConnectionError("temporary network failure"),
+        _successful_response(),
+    ]
+    client = BaseClient(
+        base_url="https://api.example.com/",
+        session=session,
+        max_retries=1,
+        retry_backoff=0,
+    )
+    monkeypatch.setattr("hh_applicant_tool.api.client.time.sleep", lambda _seconds: None)
+
+    assert client.get("/me") == {}
+    assert session.request.call_count == 2
+
+
+def test_post_is_never_replayed_after_ambiguous_network_failure() -> None:
+    session = Mock(spec=Session)
+    session.proxies = {}
+    session.request.side_effect = requests.ConnectionError("connection dropped")
+    client = BaseClient(
+        base_url="https://api.example.com/",
+        session=session,
+        max_retries=3,
+        retry_backoff=0,
+    )
+
+    with pytest.raises(requests.ConnectionError):
+        client.post("/negotiations", message="do not duplicate")
+
+    assert session.request.call_count == 1
+
+
+def test_generated_android_user_agent_uses_a_real_model_and_current_os() -> None:
+    user_agent = generate_android_useragent()
+
+    assert any(model in user_agent for model in MOBILE_MODELS)
+    assert "Android OS: 16" in user_agent or "Android OS: 17" in user_agent
