@@ -80,8 +80,17 @@ replacement or an upstream merge.
 - **Upstream logger replacement:** HH Ops has profile-specific logs, structured
   run markers, redaction and report parsing. A logger module swap would be
   high-churn with little operational gain.
-- **Upstream CLI refactors and README/template-only changes:** the local CLI,
-  profile routing and deployment interface are intentionally different.
+- **Upstream RLock config refactor:** the local `Config` wrapper is a smaller
+  dict-based implementation with locking around load/save and no equivalent
+  nested accessor API. Replacing it verbatim would not map to the local design.
+- **Optional OpenAI base_url and AI module toggles:** HH Ops' direct OpenAI
+  client is retained for explicit CAPTCHA vision endpoints; text generation
+  uses the Humanizer Framework. Implicit provider defaults or copied toggles
+  would not control the actual production path and could route requests to an
+  unintended endpoint.
+- **Upstream CLI refactors and small command cleanup:** the local CLI is built
+  around `MegaTool`, profile-aware configuration and custom WebView OAuth;
+  the upstream `tool.py`/command changes do not map one-to-one.
 - **Automatic retries for write methods:** rejected for duplicate-action safety.
 
 ## Validation
