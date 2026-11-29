@@ -104,7 +104,10 @@ jobs:
             tests/test_resume_md.py \
             tests/test_ai_openai_retry.py \
             tests/test_check_ai.py \
-            tests/test_ops_daily_report.py
+            tests/test_ops_daily_report.py \
+            tests/test_telegram_bot.py \
+            tests/test_apply_vacancies_ai.py \
+            tests/test_api_client_runtime_safety.py
 
       - name: Type check automation layer
         run: |
@@ -148,7 +151,11 @@ jobs:
 
       - name: Runtime snapshot, Telegram bot and upstream safety regression tests
         run: |
-          pytest             tests/test_ops_daily_report.py             tests/test_telegram_bot.py             tests/test_apply_vacancies_ai.py             tests/test_api_client_runtime_safety.py
+          pytest \
+            tests/test_ops_daily_report.py \
+            tests/test_telegram_bot.py \
+            tests/test_apply_vacancies_ai.py \
+            tests/test_api_client_runtime_safety.py
 
       - name: Report legacy lint debt
         continue-on-error: true
