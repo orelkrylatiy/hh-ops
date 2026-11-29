@@ -186,6 +186,37 @@ def test_daily_report_waits_until_configured_hour(tmp_path: Path) -> None:
     assert sent == []
 
 
+def test_daily_report_retries_only_chats_that_did_not_receive_it(tmp_path: Path) -> None:
+    sent_chat_ids: list[str] = []
+    fail_once = {"456": True}
+
+    def api_call(_method, payload, **_kwargs):
+        chat_id = str(payload["chat_id"])
+        sent_chat_ids.append(chat_id)
+        if chat_id == "456" and fail_once["456"]:
+            fail_once["456"] = False
+            from scripts.telegram_bot import TelegramAPIError
+
+            raise TelegramAPIError("temporary send failure")
+
+    bot = TelegramStatsBot(
+        token="test-token",
+        allowed_chat_ids=frozenset({"123", "456"}),
+        config_dir=tmp_path / "config",
+        root=tmp_path,
+        timezone_name="UTC",
+        daily_hour=9,
+        api_call=api_call,
+        report_provider=lambda target: _report(target),
+    )
+    bot.settings["daily_reports"]["profiles"] = {"default": True}
+    now = datetime(2026, 11, 29, 9, 0, tzinfo=ZoneInfo("UTC"))
+
+    assert bot.maybe_send_daily_report(now) is False
+    assert bot.maybe_send_daily_report(now) is True
+    assert sent_chat_ids == ["123", "456", "456"]
+
+
 def test_weekly_aggregation_sums_profile_counters(tmp_path: Path) -> None:
     reports = [
         _report(date(2026, 11, 27)),
