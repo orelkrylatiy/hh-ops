@@ -17,6 +17,7 @@ from hh_applicant_tool.automation.reply_worker import (
     ACTION_REPLY,
     APPLICANT_ROLE,
     EMPLOYER_ROLE,
+    FOLLOWUP_MESSAGE,
     HHCLI,
     MAX_REPLY_CHARS,
     HHCLIError,
@@ -858,7 +859,12 @@ def test_upstream_followup_revalidates_applicant_turn_and_is_one_shot(tmp_path) 
     worker.send_reply = Mock(return_value=True)
     stats = worker.run()
     assert stats["sent"] == 1
-    writer.chat_reply.assert_called_once()
+    writer.chat_reply.assert_not_called()
+    hh.call_api.assert_any_call(
+        "/negotiations/c/messages",
+        method="POST",
+        form_params={"message": FOLLOWUP_MESSAGE},
+    )
     assert store.is_recorded("c")
     assert worker.run()["skipped"] == 1
 
