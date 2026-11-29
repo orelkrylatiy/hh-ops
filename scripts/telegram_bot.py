@@ -536,7 +536,9 @@ class TelegramStatsBot:
         )
 
         sent_date = self.state.get("daily_sent_date")
-        sent_chats = set(self.state.get("daily_sent_chat_ids", [])) if sent_date == today_key else set()
+        sent_chats = (
+            set(self.state.get("daily_sent_chat_ids", [])) if sent_date == today_key else set()
+        )
         for chat_id in sorted(self.allowed_chat_ids):
             if chat_id in sent_chats:
                 continue
