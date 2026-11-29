@@ -52,6 +52,7 @@ jobs:
             scripts/apply_profile.py \
             scripts/check_ai.py \
             scripts/ops/daily_report.py \
+            scripts/telegram_bot.py \
             admin/ui_app.py \
             admin/ui_shell.py \
             tests/test_admin_ui_shell.py \
@@ -67,6 +68,9 @@ jobs:
             tests/test_ai_openai_retry.py \
             tests/test_check_ai.py \
             tests/test_ops_daily_report.py \
+            tests/test_telegram_bot.py \
+            tests/test_apply_vacancies_ai.py \
+            tests/test_api_client_runtime_safety.py \
             --output-format=github
 
       - name: Ruff format critical automation paths
@@ -85,6 +89,7 @@ jobs:
             scripts/apply_profile.py \
             scripts/check_ai.py \
             scripts/ops/daily_report.py \
+            scripts/telegram_bot.py \
             admin/ui_app.py \
             admin/ui_shell.py \
             tests/test_admin_ui_shell.py \
@@ -141,8 +146,9 @@ jobs:
       - name: LLM client regression tests
         run: pytest tests/test_ai_openai_retry.py tests/test_check_ai.py
 
-      - name: Runtime snapshot regression tests
-        run: pytest tests/test_ops_daily_report.py
+      - name: Runtime snapshot, Telegram bot and upstream safety regression tests
+        run: |
+          pytest             tests/test_ops_daily_report.py             tests/test_telegram_bot.py             tests/test_apply_vacancies_ai.py             tests/test_api_client_runtime_safety.py
 
       - name: Report legacy lint debt
         continue-on-error: true
