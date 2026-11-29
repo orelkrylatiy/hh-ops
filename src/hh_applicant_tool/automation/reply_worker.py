@@ -929,7 +929,6 @@ class ReplyWorker:
         )
 
     def generate_reply(self, decision: ReplyDecision) -> str | None:
-        reason = getattr(decision, "reason", "")
         # A follow-up is sent after our own application message, so there is no
         # new employer message for the model to answer. Keep it deterministic:
         # generated replies here can invent recruiter statements or contacts.
