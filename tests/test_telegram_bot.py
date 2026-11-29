@@ -121,9 +121,7 @@ def test_unauthorized_chat_cannot_read_stats_or_change_settings(tmp_path: Path) 
         api_call=lambda method, payload, **_kwargs: sent.append((method, payload)),
     )
 
-    bot.handle_update(
-        {"message": {"chat": {"id": 999}, "text": "/notify all on"}}
-    )
+    bot.handle_update({"message": {"chat": {"id": 999}, "text": "/notify all on"}})
 
     assert sent == []
     assert not bot.settings_path.exists()
@@ -141,9 +139,7 @@ def test_notify_command_persists_per_profile_switches(tmp_path: Path) -> None:
         api_call=lambda method, payload, **_kwargs: sent.append((method, payload)),
     )
 
-    bot.handle_update(
-        {"message": {"chat": {"id": 123}, "text": "/notify account2 on"}}
-    )
+    bot.handle_update({"message": {"chat": {"id": 123}, "text": "/notify account2 on"}})
 
     saved = json.loads(bot.settings_path.read_text(encoding="utf-8"))
     assert saved["daily_reports"]["profiles"] == {"account2": True}
