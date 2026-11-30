@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-11-30T15:04:58.715743+03:00",
+  "period_timezone": "UTC",
+  "source_exists": {
+    "hh_ops": false,
+    "humanizer": true
+  },
+  "days_1": [],
+  "days_7": [],
+  "days_30": [],
+  "note": "Unknown cost is not zero; estimates are not provider invoices."
+}

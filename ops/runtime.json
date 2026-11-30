@@ -1,0 +1,8 @@
+{
+  "generated_at": "2026-11-30T15:04:58.495435+03:00",
+  "scope": "local PID namespace; counts are best-effort, not a proof of progress",
+  "available": true,
+  "apply_workers": 0,
+  "reply_workers": 0,
+  "apply_wrappers": 0
+}
