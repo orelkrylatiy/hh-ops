@@ -218,3 +218,38 @@ OPS_PYTHON=python3
 ```
 
 Или сравнить несколько файлов `ops/daily/*.json`, чтобы увидеть, когда именно началась деградация.
+
+
+## Независимый push-only мониторинг (рекомендуется для рабочего VPS)
+
+Новый publisher не вызывает git pull/fetch и не меняет рабочую копию HH Ops.
+Создайте отдельный **private** репозиторий с README и клонируйте его вне
+HH Ops, например в ~/hh-ops-monitoring. Требуются git push credentials,
+`gh auth login`, `flock`, и установленное окружение HH Ops. Publisher
+проверяет visibility фактического push origin через GitHub CLI и отказывается
+отправлять данные, если не подтверждён PRIVATE.
+
+```bash
+cd ~/hh-ops
+OPS_MONITOR_DIR="$HOME/hh-ops-monitoring" bash scripts/ops/monitor_push.sh
+```
+
+В monitoring checkout отправляются только latest.json, runtime.json,
+llm-usage.json и daily/YYYY-MM-DD.json. Сырые логи, исходники, .env,
+резервные копии, PID и аргументы команд не отправляются. runtime.json
+показывает приблизительные счётчики процессов в текущем PID namespace,
+а не гарантирует, что процесс продвигается. Для Docker убедитесь, что
+collector видит PID namespace приложения; иначе эти счётчики неполны.
+
+Для публикации каждые 30 минут добавьте отдельную строку в host crontab
+(не переустанавливайте расписание откликов):
+
+```cron
+*/30 * * * * cd /home/ubuntu/hh-ops && OPS_MONITOR_DIR=/home/ubuntu/hh-ops-monitoring /bin/bash scripts/ops/monitor_push.sh >> logs/ops-monitor.log 2>&1
+```
+
+При отклонённом push локальные коммиты остаются в monitoring clone.
+Никаких force-push, pull или reset из publisher. Если удалённая ветка
+изменилась извне, разберите расхождение только в monitoring clone вручную.
+Для первого запуска нужен чистый clone с веткой main и существующим HEAD.
+Не редактируйте мониторинговую ветку из других checkout.

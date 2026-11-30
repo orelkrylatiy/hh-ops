@@ -118,3 +118,9 @@ Session.vim
 # Claude Code local settings
 .claude/
 .codex_tmp/
+
+# Local secrets/backups (never stage these for publication).
+.env.*
+/backups/
+*.bak-*
+*.before-*
