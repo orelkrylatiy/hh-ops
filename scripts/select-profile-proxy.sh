@@ -2,15 +2,17 @@
 set -euo pipefail
 
 PROFILE="${1:-}"
-if [[ "$PROFILE" != "2061" ]]; then
-    echo "Proxy selector is only configured for profile 2061" >&2
-    exit 2
-fi
+case "$PROFILE" in
+    0637) PORTS=(10920 10911) ;;
+    8755) PORTS=(10922 10911) ;;
+    2061) PORTS=(10930 10931) ;;
+    *) echo "Proxy selector is not configured for profile $PROFILE" >&2; exit 2 ;;
+esac
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_FILE="${CONFIG_DIR:-$PROJECT_ROOT/config}/$PROFILE/config.json"
 
-for PORT in 10930 10931; do
+for PORT in "${PORTS[@]}"; do
     PROXY_URL="socks5h://127.0.0.1:$PORT"
     if curl --silent --fail --show-error --connect-timeout 5 --max-time 12 \
         --proxy "$PROXY_URL" --output /dev/null https://hh.ru/robots.txt; then
@@ -45,5 +47,5 @@ PY
     fi
 done
 
-echo "HH_PROXY_UNAVAILABLE profile=$PROFILE ports=10930,10931" >&2
+echo "HH_PROXY_UNAVAILABLE profile=$PROFILE ports=$(IFS=,; echo "${PORTS[*]}")" >&2
 exit 1

@@ -240,11 +240,12 @@ if ! "$PYTHON_BIN" "$(python_path "$SCRIPT_DIR/render_prompt.py")" \
     exit 1
 fi
 
-# Live applications require a healthy cover-letter AI provider. Fail closed
-# before searching if the provider cannot answer the preflight probe.
+# If the provider is down, the operation may use only an explicitly enabled,
+# account-specific fallback with a configured Telegram contact.
+unset HH_COVER_FALLBACK_ONLY
 if ! "$PYTHON_BIN" "$(python_path "$SCRIPT_DIR/check_framework.py")" --purpose application; then
-    echo "Cover-letter AI preflight failed; stopping before HH searches or applications" >&2
-    exit 1
+    echo "Cover-letter AI preflight failed; trying the configured account fallback" >&2
+    export HH_COVER_FALLBACK_ONLY=1
 fi
 
 HH_EXECUTABLE="hh-applicant-tool"
