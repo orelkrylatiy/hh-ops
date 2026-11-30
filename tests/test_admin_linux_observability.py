@@ -302,3 +302,39 @@ def test_negotiation_period_and_status_filters(client: TestClient, tmp_path: Pat
     stats = client.get("/api/stats?profile=account-a&days=7").json()
     assert stats["period"]["total"] == 3
     assert stats["period"]["progress_rate"] == 66.7
+
+
+def test_observability_returns_scoped_counters_without_raw_logs(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime
+
+    monkeypatch.setattr(admin, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setenv("OPS_TIMEZONE", "UTC")
+    monkeypatch.setenv("HUMANIZER_TELEMETRY_PATH", str(tmp_path / "missing.jsonl"))
+    monkeypatch.setenv("HH_LLM_USAGE_PATH", str(tmp_path / "usage.jsonl"))
+    for profile in ("account-a", "account-b"):
+        assert client.post("/api/profiles", json={"profile": profile}).status_code == 200
+    logs = tmp_path / "logs" / "profiles"
+    logs.mkdir(parents=True)
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
+    (logs / "account-a-apply.log").write_text(
+        f"[{timestamp}] HH_RUN_START profile=account-a command=apply mode=live\n"
+        "HH_APPLY_METRIC mode=live event=considered\n"
+        "HH_APPLY_METRIC mode=live event=basic_skipped\n"
+        "private chat or vacancy data\n"
+        f"[{timestamp}] HH_RUN_END profile=account-a command=apply mode=live status=0\n",
+        encoding="utf-8",
+    )
+    response = client.get("/api/observability?profile=account-a")
+    assert response.status_code == 200
+    payload = response.json()
+    assert [row["profile"] for row in payload["profiles"]] == ["account-a"]
+    assert payload["profiles"][0]["application_observations"]["live"] == {
+        "considered": 1, "basic_skipped": 1,
+    }
+    assert payload["usage"] is None
+    assert "private chat or vacancy data" not in response.text
+    all_payload = client.get("/api/observability?scope=all").json()
+    assert all_payload["usage"]["rows"] == []
+    assert all_payload["usage"]["source_exists"] is False
