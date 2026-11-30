@@ -56,6 +56,8 @@ crontab -l
 Для свежих данных в течение дня:
 
 ```bash
+bash scripts/ops/setup_monitor_cron.sh --every-2-hours
+# Или каждые 30 минут:
 bash scripts/ops/setup_monitor_cron.sh --every-30-minutes
 ```
 

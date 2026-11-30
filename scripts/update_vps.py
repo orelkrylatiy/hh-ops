@@ -133,7 +133,7 @@ def update(root: Path, *, setup_monitoring: bool) -> None:
     env = {**os.environ, "OPS_RUNTIME_ROOT": str(root), "OPS_MONITOR_DIR": str(dest), "OPS_PYTHON": str(python)}
     subprocess.run(["bash", "scripts/ops/monitor_push.sh"], cwd=root, env=env, check=True)
     subprocess.run(
-        ["bash", "scripts/ops/setup_monitor_cron.sh", "--every-30-minutes"],
+        ["bash", "scripts/ops/setup_monitor_cron.sh", "--every-2-hours"],
         cwd=root,
         env=env,
         check=True,

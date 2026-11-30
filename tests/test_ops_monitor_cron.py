@@ -39,12 +39,13 @@ def test_monitor_cron_replaces_only_monitoring_jobs(tmp_path):
         "OPS_PYTHON": sys.executable,
         "CRON_TEST_FILE": str(schedule),
     }
-    for args in ([], [], ["--every-30-minutes"]):
+    for args in ([], [], ["--every-30-minutes"], ["--every-2-hours"]):
         subprocess.run(["bash", str(SCRIPT), *args], env=env, check=True)
         lines = schedule.read_text().splitlines()
         assert app_job in lines
         assert unrelated_job in lines
         assert len(lines) == 3
         assert lines[-1].endswith("# hh-ops-monitoring")
-        assert lines[-1].startswith("*/30 " if args else "30 2 ")
+        expected = {"--every-30-minutes": "*/30 ", "--every-2-hours": "0 */2 ", "": "30 2 "}
+        assert lines[-1].startswith(expected[args[0] if args else ""])
         assert "daily_publish.sh" not in schedule.read_text()

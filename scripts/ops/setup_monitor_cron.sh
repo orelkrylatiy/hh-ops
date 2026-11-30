@@ -10,7 +10,8 @@ SCHEDULE="30 2 * * *"
 case "${1:-}" in
     "") ;;
     --every-30-minutes) SCHEDULE="*/30 * * * *" ;;
-    *) echo "Usage: $0 [--every-30-minutes]" >&2; exit 2 ;;
+    --every-2-hours) SCHEDULE="0 */2 * * *" ;;
+    *) echo "Usage: $0 [--every-30-minutes|--every-2-hours]" >&2; exit 2 ;;
 esac
 if (( $# > 1 )); then exit 2; fi
 if [[ ! -x "$PYTHON_BIN" || ! -f "$DEST/.git" ]]; then
