@@ -48,6 +48,12 @@ AI_ERROR_COUNT_RE = re.compile(
 )
 
 LOG_EVENT_PATTERNS: dict[str, re.Pattern[str]] = {
+    "framework_probe_failed": re.compile(r"Framework probe failed", re.IGNORECASE),
+    "framework_reply_preflight_blocked": re.compile(
+        r"Humanizer Framework unavailable: no automated replies will be sent"
+    ),
+    "python_import_error": re.compile(r"(?:ModuleNotFoundError|ImportError):"),
+    "python_attribute_error": re.compile(r"AttributeError:"),
     "auth_error": re.compile(
         r"\bAUTH_REQUIRED\b|not authorized|unauthorized|authorization required|HTTP 401"
         r"|bad_authorization|Требуется авторизация|token has already been refreshed",

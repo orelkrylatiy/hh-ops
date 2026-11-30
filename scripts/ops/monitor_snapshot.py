@@ -12,8 +12,8 @@ import secrets
 import stat
 import subprocess
 import sys
-from collections import defaultdict
-from datetime import datetime, timedelta
+from collections import Counter, defaultdict
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from daily_report import DEFAULT_TIMEZONE, _resolve_date, _timezone, build_report, write_report
@@ -102,6 +102,55 @@ def public_profiles(profiles: dict, key: bytes) -> dict:
             },
         }
     return result
+
+
+def provider_diagnostics(path: Path, project: str, days: int = 1) -> dict:
+    """Publish fixed error categories only; never export raw exceptions or models."""
+    providers = {"deepseek-http", "zai-http", "openai-http", "kimi-http"}
+    categories = {
+        "ProviderExecutionError", "HTTPProviderError", "TimeoutError", "URLError",
+        "ConnectionError", "ValueError", "TypeError", "ImportError", "ModuleNotFoundError",
+    }
+    cutoff = datetime.now(UTC).date() - timedelta(days=days - 1)
+    results = defaultdict(Counter)
+    generation_status = Counter()
+    if path.is_file():
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    event = json.loads(line)
+                    if not isinstance(event, dict) or event.get("event") != "generation":
+                        continue
+                    if event.get("project") != project:
+                        continue
+                    if datetime.fromisoformat(event["timestamp"]).astimezone(UTC).date() < cutoff:
+                        continue
+                except (ValueError, KeyError, TypeError):
+                    continue
+                status = event.get("status")
+                generation_status[status if status in ("success", "error", "failed") else "other"] += 1
+                details = event.get("provider_attempt_details")
+                if not isinstance(details, list):
+                    continue
+                for item in details:
+                    if not isinstance(item, dict) or item.get("status") not in ("success", "error"):
+                        continue
+                    provider = item.get("provider")
+                    if not isinstance(provider, str) or provider not in providers:
+                        provider = "other"
+                    if item["status"] == "success":
+                        results[provider]["success"] += 1
+                        continue
+                    raw = item.get("error")
+                    match = re.fullmatch(r"[A-Za-z0-9_.-]+ \\(([A-Za-z0-9_]+)\\)", raw) if isinstance(raw, str) else None
+                    category = match.group(1) if match else ""
+                    if category not in categories and not re.fullmatch(r"HTTP_[1-5][0-9]{2}", category):
+                        category = "other_error"
+                    results[provider][category] += 1
+    return {
+        "generation_status": dict(generation_status),
+        "provider_attempts": {name: dict(counts) for name, counts in sorted(results.items())},
+    }
 
 
 def main() -> int:
@@ -193,6 +242,7 @@ def main() -> int:
                 "hh_ops": local_usage.is_file(),
                 "humanizer": humanizer_path.is_file(),
             },
+            "diagnostics_days_1": provider_diagnostics(humanizer_path, args.project),
             "days_1": safe_rows(1),
             "days_7": safe_rows(7),
             "days_30": safe_rows(30),

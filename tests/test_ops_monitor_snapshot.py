@@ -81,3 +81,41 @@ def test_monitor_exports_aggregates_only(tmp_path):
     yesterday = today - timedelta(days=1)
     assert (output / "daily" / f"{yesterday}.json").is_file()
     assert json.loads(daily)["date"] == today.isoformat()
+
+
+def test_monitor_exports_only_allowlisted_provider_diagnostics(tmp_path):
+    root = tmp_path / "runtime"
+    (root / "logs").mkdir(parents=True)
+    path = tmp_path / "telemetry.jsonl"
+    event = {
+        "event": "generation",
+        "timestamp": datetime.now(UTC).isoformat(),
+        "project": "hh-ops",
+        "status": "success",
+        "provider_attempt_details": [
+            {"provider": "deepseek-http", "status": "error", "error": "deepseek-http (HTTP_401)"},
+            {"provider": "zai-http", "status": "error", "error": "private-token-xyz"},
+            {"provider": "kimi-http", "status": "success"},
+            {"provider": "private-provider", "status": "error", "error": "private-provider (private_key)"},
+        ],
+        "private": "do-not-export-this",
+    }
+    path.write_text(json.dumps(event) + "\n" + json.dumps({**event, "project": "different"}) + "\n")
+    output = tmp_path / "monitor"
+    subprocess.run(
+        [sys.executable, str(SCRIPT), "--root", str(root), "--output-dir", str(output),
+         "--timezone", "UTC", "--humanizer", str(path)],
+        check=True, capture_output=True, text=True,
+    )
+    raw = (output / "llm-usage.json").read_text()
+    diagnostics = json.loads(raw)["diagnostics_days_1"]
+    assert diagnostics["generation_status"] == {"success": 1}
+    assert diagnostics["provider_attempts"] == {
+        "deepseek-http": {"HTTP_401": 1},
+        "kimi-http": {"success": 1},
+        "zai-http": {"other_error": 1},
+        "other": {"other_error": 1},
+    }
+    assert "private-token" not in raw
+    assert "private-provider" not in raw
+    assert "do-not-export-this" not in raw
