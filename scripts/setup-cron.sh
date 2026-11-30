@@ -12,6 +12,12 @@ if ! command -v crontab >/dev/null 2>&1; then
     exit 1
 fi
 
+if [[ "${1:-}" != "" && "${1:-}" != "--remove" ]] || (( $# > 1 )); then
+    echo "Usage: $0 [--remove]" >&2
+    exit 2
+fi
+REMOVE="${1:-}"
+
 mkdir -p "$PROJECT_DIR/logs"
 
 APPLY_TIME="${APPLY_TIME:-09:10}"
@@ -46,23 +52,34 @@ APPLY_JOB="$APPLY_MIN $APPLY_HOUR * * * cd $PROJECT_DIR && /bin/bash $PROJECT_DI
 REPLY_JOB="25 $REPLY_START_HOUR-$REPLY_END_HOUR * * * cd $PROJECT_DIR && /bin/bash $PROJECT_DIR/scripts/cron-job.sh reply >> $PROJECT_DIR/logs/cron.log 2>&1"
 CLEANUP_JOB="$CLEANUP_MIN $CLEANUP_HOUR * * * cd $PROJECT_DIR && /bin/bash $PROJECT_DIR/scripts/cron-job.sh cleanup >> $PROJECT_DIR/logs/cron.log 2>&1"
 
-TMP_CRON="$(mktemp)"
+TMP_CRON="$(mktemp -d)"
 cleanup() {
-    rm -f "$TMP_CRON"
+    rm -rf "$TMP_CRON"
 }
 trap cleanup EXIT
 
-crontab -l 2>/dev/null | awk -v marker="$MARKER" -v project="$PROJECT_DIR" '
+if ! LC_ALL=C crontab -l > "$TMP_CRON/old" 2>"$TMP_CRON/error"; then
+    if ! grep -qi 'no crontab for' "$TMP_CRON/error"; then
+        cat "$TMP_CRON/error" >&2
+        exit 1
+    fi
+fi
+awk -v marker="$MARKER" -v project="$PROJECT_DIR" '
     $0 == marker || $0 == "# work-optimization ops snapshots" {next}
     /^# ops auto-publish disabled;/ {next}
     index($0, project "/scripts/cron-job.sh ") {next}
     index($0, project "/scripts/ops/daily_report.py ") {next}
     index($0, project "/scripts/ops/daily_publish.sh ") {next}
     {print}
-' > "$TMP_CRON" || true
+' "$TMP_CRON/old" > "$TMP_CRON/new"
+
+if [[ "$REMOVE" == "--remove" ]]; then
+    crontab "$TMP_CRON/new"
+    exit 0
+fi
 
 {
-    cat "$TMP_CRON"
+    cat "$TMP_CRON/new"
     echo "$MARKER"
     echo "$BOOST_JOB"
     echo "$APPLY_JOB"

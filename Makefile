@@ -117,16 +117,7 @@ schedule:
 
 unschedule:
 	@echo "🗑️  Removing work-optimization cron jobs..."
-	@tmp=$(mktemp); \
-	crontab -l 2>/dev/null | awk ' \
-		$0 == "# work-optimization autonomous HH jobs" || $0 == "# work-optimization ops snapshots" {next} \
-		/^# ops auto-publish disabled;/ {next} \
-		/\/scripts\/cron-job\.sh (boost|apply|reply|cleanup) / {next} \
-		/\/scripts\/ops\/daily_(report\.py|publish\.sh) / {next} \
-		{print} \
-	' > "$tmp" || true; \
-	crontab "$$tmp"; \
-	rm -f "$$tmp"
+	@bash scripts/setup-cron.sh --remove
 	@echo "✅ Cron jobs removed"
 
 .PHONY: help install dev admin-deps test lint format typecheck docker-build docker-run docker-stop docker-logs clean setup-config docker-test docker-shell ci test-cov schedule unschedule
