@@ -254,7 +254,7 @@ def test_hh_interview_first_rules_are_in_trusted_system_prompt() -> None:
         profile="ai-engineer",
     )
     package = CommunicationFramework().prepare(request)
-    assert "приглашение на собеседование" in package.messages[0]["content"]
+    assert "максимизировать шансы на приглашение на собеседование" in package.messages[0]["content"]
     assert request.voice.id == "maxim-ai-engineer"
     assert "Профиль: делал API интеграции." in package.messages[1]["content"]
 
