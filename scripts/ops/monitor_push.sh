@@ -3,14 +3,15 @@
 # Never pull, fetch, reset, or install anything in the running HH Ops checkout.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "${OPS_RUNTIME_ROOT:-$SOURCE}" && pwd)"
 DEST="${OPS_MONITOR_DIR:-$HOME/hh-ops-monitoring}"
-PYTHON_BIN="${OPS_PYTHON:-$ROOT/.venv/bin/python}"
+PYTHON_BIN="${OPS_PYTHON:-$SOURCE/.venv/bin/python}"
 BRANCH="${OPS_MONITOR_BRANCH:-main}"
 
 cd "$ROOT"
 DEST="$(cd "$DEST" && pwd)"
-if [[ "$DEST" == "$ROOT" || "$DEST" == "$ROOT/"* ]]; then
+if [[ "$DEST" == "$ROOT" || "$DEST" == "$ROOT/"* || "$DEST" == "$SOURCE" || "$DEST" == "$SOURCE/"* ]]; then
     echo "monitor: use a separate checkout outside HH Ops" >&2
     exit 2
 fi
@@ -48,7 +49,7 @@ fi
 # may push it together with a fresh snapshot; never force-push.
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-"$PYTHON_BIN" "$ROOT/scripts/ops/monitor_snapshot.py" --root "$ROOT" --output-dir "$TMP"
+"$PYTHON_BIN" "$SOURCE/scripts/ops/monitor_snapshot.py" --root "$ROOT" --output-dir "$TMP"
 
 if [[ -L "$DEST/daily" || -L "$DEST/latest.json" || -L "$DEST/runtime.json" || -L "$DEST/llm-usage.json" ]]; then
     echo "monitor: refusing symlink destinations" >&2

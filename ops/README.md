@@ -253,3 +253,25 @@ collector видит PID namespace приложения; иначе эти сч�
 изменилась извне, разберите расхождение только в monitoring clone вручную.
 Для первого запуска нужен чистый clone с веткой main и существующим HEAD.
 Не редактируйте мониторинговую ветку из других checkout.
+
+
+Если рабочий checkout содержит незакоммиченные правки или ещё не обновлён,
+можно держать код коллектора в третьем, независимом checkout:
+
+```bash
+cd ~
+git clone https://github.com/orelkrylatiy/hh-ops.git hh-ops-monitor-code
+cd hh-ops-monitor-code
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+OPS_RUNTIME_ROOT="$HOME/hh-ops" OPS_MONITOR_DIR="$HOME/hh-ops-monitoring" \
+  bash scripts/ops/monitor_push.sh
+```
+
+`OPS_RUNTIME_ROOT` указывает на рабочие логи, SQLite и локальные тарифы;
+Python и код коллектора остаются в независимом checkout. Не запускайте
+в нём scheduler или HH workers. Если runtime использует нестандартные пути,
+передайте CONFIG_DIR, HH_LLM_USAGE_PATH и HUMANIZER_TELEMETRY_PATH явно.
+Установка коллектора не обновляет работающий HH Ops и не добавляет
+учёт токенов в старые процессы: для новой телеметрии позже потребуется
+штатное обновление и перезапуск runtime.
