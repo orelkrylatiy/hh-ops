@@ -995,12 +995,14 @@ class ReplyWorker:
                 "Framework reply rejected for chat %s: %s", decision.chat_id, ", ".join(issues)
             )
             return None
+        # Humanizer's str subclass exposes diagnostics as dynamic attributes.
+        plan = getattr(result, "plan", None)
         logger.info(
             "Framework reply generated for chat %s: plan=%s provider=%s issues=%s",
             decision.chat_id,
-            result.plan.action.value,
-            result.provider,
-            [issue.code for issue in result.issues],
+            getattr(getattr(plan, "action", None), "value", None),
+            getattr(result, "provider", None),
+            [issue.code for issue in getattr(result, "issues", ())],
         )
         return reply
 
