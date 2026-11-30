@@ -4,14 +4,16 @@
     "captcha_required": 0,
     "quota_reached": 0
   },
-  "code_revision": "a7cdcd30070c",
+  "code_revision": "76cb729e5e5b",
   "date": "2026-11-29",
-  "generated_at": "2026-11-30T15:15:39+03:00",
+  "generated_at": "2026-11-30T15:47:48+03:00",
   "logs": {
     "events": {
       "auth_error": 57,
       "captcha_failed": 24,
       "captcha_required": 12,
+      "framework_probe_failed": 58,
+      "framework_reply_preflight_blocked": 40,
       "hh_cli_error": 30,
       "timeout": 872,
       "traceback": 246
@@ -422,6 +424,6 @@
     "reply_fallbacks": 0,
     "runs_failed": 35,
     "runs_started": 90,
-    "technical_event_occurrences": 1241
+    "technical_event_occurrences": 1339
   }
 }
