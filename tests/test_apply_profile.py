@@ -144,13 +144,32 @@ def test_main_runs_profile_lanes_with_alias_isolation(tmp_path, monkeypatch) -> 
 
     frontend = calls[0]
     ai = calls[1]
-    assert frontend[-2:] == ["--resume-alias", "primary"]
+    assert frontend[frontend.index("--resume-alias") + 1] == "primary"
     assert "--dry-run" in frontend
     alias_index = ai.index("--resume-alias")
     assert ai[alias_index + 1] == "ai-engineer"
     search_index = ai.index("--search")
     assert ai[search_index + 1] == "AI Engineer"
     assert ai.count("--resume-alias") == 1
+    limit_indexes = [i for i, value in enumerate(ai) if value == "--limit"]
+    assert ai[limit_indexes[-1] + 1] == "25"
+    pages_indexes = [i for i, value in enumerate(ai) if value == "--pages"]
+    assert ai[pages_indexes[-1] + 1] == "12"
+
+
+def test_lane_limits_cannot_exceed_explicit_fleet_limits() -> None:
+    module = _load_module()
+    args = module._bounded_lane_args(
+        ["--search", "Lane query", "--limit", "50", "--pages", "40", "--per-page", "50"],
+        ["--limit", "3", "--pages", "1", "--per-page", "10"],
+    )
+
+    assert args == [
+        "--search", "Lane query",
+        "--limit", "3",
+        "--pages", "1",
+        "--per-page", "10",
+    ]
 
 
 def test_main_skips_ai_lane_until_alias_exists(tmp_path, monkeypatch) -> None:

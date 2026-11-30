@@ -121,6 +121,49 @@ def _lane_args(
     return args
 
 
+def _bounded_lane_args(lane_args: list[str], passthrough: list[str]) -> list[str]:
+    'Apply explicit fleet limits to every lane without replacing lane searches.'
+    bounded = list(lane_args)
+    overrides: dict[str, int] = {}
+    option_to_key = {
+        "--limit": "limit",
+        "--pages": "pages",
+        "--per-page": "per_page",
+        "--timeout": "timeout",
+    }
+    index = 0
+    while index < len(passthrough):
+        option = passthrough[index]
+        key = option_to_key.get(option)
+        if key and index + 1 < len(passthrough):
+            try:
+                value = int(passthrough[index + 1])
+            except ValueError:
+                index += 2
+                continue
+            overrides[key] = min(overrides.get(key, value), value)
+            index += 2
+        else:
+            index += 1
+
+    for option, key in option_to_key.items():
+        positions = [i for i, value in enumerate(bounded) if value == option]
+        lane_value = None
+        for position in reversed(positions):
+            if position + 1 < len(bounded):
+                try:
+                    lane_value = int(bounded[position + 1])
+                except ValueError:
+                    pass
+                del bounded[position:position + 2]
+        if lane_value is not None or key in overrides:
+            value = lane_value if key not in overrides else (
+                overrides[key] if lane_value is None else min(overrides[key], lane_value)
+            )
+            bounded.extend([option, str(value)])
+    return bounded
+
+
 def _run(command: list[str]) -> int:
     completed = subprocess.run(command, check=False)
     return completed.returncode
@@ -178,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
                 "--profile",
                 args.profile,
                 *passthrough,
-                *lane_args,
+                *_bounded_lane_args(lane_args, passthrough),
             ]
         )
         if code != 0:
