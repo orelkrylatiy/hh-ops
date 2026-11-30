@@ -142,7 +142,10 @@ def provider_diagnostics(path: Path, project: str, days: int = 1) -> dict:
                         results[provider]["success"] += 1
                         continue
                     raw = item.get("error")
-                    match = re.fullmatch(r"[A-Za-z0-9_.-]+ \\(([A-Za-z0-9_]+)\\)", raw) if isinstance(raw, str) else None
+                    match = (
+                        re.fullmatch(r"[A-Za-z0-9_.-]+ \(([A-Za-z0-9_]+)\)", raw)
+                        if isinstance(raw, str) else None
+                    )
                     category = match.group(1) if match else ""
                     if category not in categories and not re.fullmatch(r"HTTP_[1-5][0-9]{2}", category):
                         category = "other_error"
