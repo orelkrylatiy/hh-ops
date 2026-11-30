@@ -285,3 +285,20 @@ def test_dashboard_is_the_only_entry_page() -> None:
     assert 'let currentPage = \'dashboard\'' in source
     assert "metricCards(period,true)" in source
     assert "negotiations-table" in source
+
+
+def test_negotiation_period_and_status_filters(client: TestClient, tmp_path: Path) -> None:
+    assert client.post("/api/profiles", json={"profile": "account-a"}).status_code == 200
+    with sqlite3.connect(tmp_path / "account-a" / "data") as conn:
+        conn.executemany(
+            "INSERT INTO negotiations(id,state,vacancy_id,chat_id,created_at) VALUES(?,?,?,?,date('now'))",
+            [(1, "rejection", 1, 1), (2, "invitation", 2, 2), (3, "phone_interview", 3, 3)],
+        )
+    payload = client.get("/api/negotiations?profile=account-a&days=7&state=discard").json()
+    assert payload["total"] == 1
+    assert payload["items"][0]["id"] == 1
+    assert payload["summary"]["states"]["interview"] == 1
+    assert payload["summary"]["total"] == 3
+    stats = client.get("/api/stats?profile=account-a&days=7").json()
+    assert stats["period"]["total"] == 3
+    assert stats["period"]["progress_rate"] == 66.7

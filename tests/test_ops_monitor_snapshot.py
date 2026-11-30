@@ -34,6 +34,9 @@ def test_monitor_exports_aggregates_only(tmp_path):
     )
     with (profile / "secret-account-123-apply.log").open("a") as handle:
         handle.write("📨 Отправили отклик на вакансию https://hh.ru/vacancy/private-id\n".replace("\\n", "\n"))
+        handle.write("HH_APPLY_METRIC mode=live event=considered\n")
+        handle.write("HH_APPLY_METRIC mode=dry-run event=considered\n")
+        handle.write("HH_APPLY_METRIC mode=live event=secret_unknown\n")
     output = tmp_path / "monitor"
     env = {
         **os.environ,
@@ -66,6 +69,10 @@ def test_monitor_exports_aggregates_only(tmp_path):
     alias = next(iter(profiles))
     assert re.fullmatch(r"account-[a-f0-9]{20}", alias)
     assert profiles[alias]["apply"]["sent"] == 1
+    assert profiles[alias]["application_observations"] == {
+        "live": {"considered": 1}, "dry-run": {"considered": 1}
+    }
+    assert "secret_unknown" not in daily
     assert profiles[alias]["runs"]["apply"]["started"] == 1
     assert "private-id" not in daily
     assert (root / "logs" / ".monitor-profile-key").stat().st_mode & 0o777 == 0o600

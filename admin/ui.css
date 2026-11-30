@@ -1039,3 +1039,8 @@ tbody td { padding: 6px 9px; font-size: 12px; }
   .compact-metrics .card { min-height:68px; }
   .negotiations-table { max-height:none; }
 }
+
+.ops-panel { margin-bottom: 16px; }
+.ops-panel summary { font-weight: 600; }
+.ops-panel summary .btn { margin-left: 8px; }
+.usage-heading { margin-top: 12px; }

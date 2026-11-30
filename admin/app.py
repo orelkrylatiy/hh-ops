@@ -830,6 +830,65 @@ def get_stats(
 # Routes: negotiations
 # ---------------------------------------------------------------------------
 
+@app.get("/api/observability")
+def get_observability(
+    profile: str = Query("default"),
+    scope: str = Query("profile"),
+):
+    """Read local operational counters only. No HH requests or generation."""
+    from scripts.ops.daily_report import DEFAULT_TIMEZONE, _timezone, build_report
+    from scripts.llm_usage_report import summarize
+
+    normalized_scope, profiles = _profiles_for_scope(profile, scope)
+    tz_name = os.environ.get("OPS_TIMEZONE") or DEFAULT_TIMEZONE
+    report = build_report(PROJECT_ROOT, datetime.now(_timezone(tz_name)).date(), tz_name)
+    fields = ("sent", "dry_run_planned", "ai_errors", "quota_reached")
+    reply_fields = ("candidates", "planned", "sent", "stale", "skipped", "ignored", "manual", "errors", "fallback")
+    rows = []
+    for name in profiles:
+        item = report["profiles"].get(name)
+        if item is None:
+            continue
+        rows.append({
+            "profile": name,
+            "apply": {key: item["apply"].get(key, 0) for key in fields},
+            "reply": {key: item["reply"].get(key, 0) for key in reply_fields},
+            "application_observations": item.get("application_observations", {}),
+            "runs_started": sum(run["started"] for run in item["runs"].values()),
+            "runs_failed": sum(run["failed"] for run in item["runs"].values()),
+        })
+    usage = None
+    if normalized_scope == "all":
+        local_path = Path(os.environ.get("HH_LLM_USAGE_PATH", PROJECT_ROOT / "logs" / "llm-usage.jsonl"))
+        humanizer_path = Path(os.environ.get("HUMANIZER_TELEMETRY_PATH", Path.home() / ".local/share/humanizer-framework/telemetry.jsonl"))
+        prices_path = _config_root() / "llm-prices.json"
+        prices = {}
+        if prices_path.is_file():
+            try:
+                raw_prices = json.loads(prices_path.read_text())
+                if isinstance(raw_prices, dict):
+                    prices = raw_prices
+            except (OSError, ValueError):
+                pass
+        try:
+            usage = {
+                "timezone": "UTC",
+                "source_exists": local_path.is_file() or humanizer_path.is_file(),
+                "rows": summarize(local_path, 1, prices, humanizer_path=humanizer_path, project="hh-ops"),
+            }
+        except OSError:
+            usage = {"timezone": "UTC", "source_exists": False, "rows": []}
+    return {
+        "date": report["date"],
+        "timezone": report["timezone"],
+        "generated_at": report["generated_at"],
+        "profiles": rows,
+        "log_files_scanned": report["logs"]["files_scanned"],
+        "usage": usage,
+        "note": "Operational counters from local logs. Missing observations are not zero.",
+    }
+
+
 @app.get("/api/negotiations")
 def list_negotiations(
     profile: str = Query("default"),

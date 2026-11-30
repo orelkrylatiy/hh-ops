@@ -1218,6 +1218,31 @@ function snapshotLabel(value) {
   return Number.isNaN(parsed.getTime()) ? 'Время снимка неизвестно' : `Снимок обновлён ${parsed.toLocaleString('ru-RU')}`;
 }
 
+async function loadOperationalStats() {
+  const box=document.getElementById('operational-stats');
+  if(!box) return;
+  box.innerHTML='<p class="admin-muted">Читаем локальные журналы…</p>';
+  try {
+    const d=await api('/api/observability');
+    if(box!==document.getElementById('operational-stats')) return;
+    const rows=(d.profiles||[]).map(p=>{
+      const a=p.apply||{},r=p.reply||{},obs=p.application_observations?.live;
+      const filtered=obs && ['routing_skipped','basic_skipped','ai_skipped','already_claimed'].reduce((sum,key)=>sum+(Number(obs[key])||0),0);
+      return '<tr><td>'+escapeHtml(p.profile)+'</td><td>'+metricNumber(obs?.considered)+'</td><td>'+metricNumber(filtered)+'</td><td>'+metricNumber(a.sent)+'</td><td>'+metricNumber(r.candidates)+'</td><td>'+metricNumber(r.sent)+'</td><td>'+metricNumber(r.errors)+'</td><td>'+metricNumber(p.runs_failed)+' / '+metricNumber(p.runs_started)+'</td></tr>';
+    }).join('');
+    const usageRows=(d.usage?.rows||[]).map(x=>{
+      const known=(Number(x.reported_cost_calls)||0)+(Number(x.estimated_calls)||0);
+      const cost=known?((Number(x.reported_cost_usd)||0)+(Number(x.estimated_usd)||0)).toFixed(4)+' USD'+(known<Number(x.requests)?' (частично)':''):'—';
+      return '<tr><td>'+escapeHtml(x.provider)+'</td><td>'+escapeHtml(x.model)+'</td><td>'+escapeHtml(x.operation)+'</td><td>'+metricNumber(x.requests)+'</td><td>'+metricNumber(x.errors)+'</td><td>'+metricNumber(x.usage_known?x.total_tokens:null)+'</td><td>'+cost+'</td></tr>';
+    }).join('');
+    box.innerHTML='<p class="admin-muted">'+escapeHtml(d.date)+' · '+escapeHtml(d.timezone)+' · журналы: '+metricNumber(d.log_files_scanned)+'</p><div class="table-wrap dense-table"><table><thead><tr><th>Аккаунт</th><th>Рассмотрено</th><th>Пропущено</th><th>Отклики</th><th>Чаты</th><th>Ответы</th><th>Ошибки чатов</th><th>Сбои / запуски</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8">Нет данных</td></tr>')+'</tbody></table></div><p class="admin-muted">Рассмотрено и пропущено — новые события live-режима, возможны повторные просмотры вакансии. Прочие счётчики — журнал операций, не статусы HH.</p>'+
+      (d.usage?'<div class="section-title usage-heading">LLM · все аккаунты, сегодня UTC</div><div class="table-wrap dense-table"><table><thead><tr><th>Провайдер</th><th>Модель</th><th>Операция</th><th>Запросы</th><th>Ошибки</th><th>Токены</th><th>Известная стоимость</th></tr></thead><tbody>'+(usageRows||'<tr><td colspan="7">Нет записей</td></tr>')+'</tbody></table></div><p class="admin-muted">Стоимость по тарифам или данным API, не счёт провайдера. Пока без привязки расходов к аккаунтам.</p>':'<p class="admin-muted">Общая статистика LLM доступна в режиме «Все аккаунты».</p>');
+    if(typeof window.dispatchEvent==='function') window.dispatchEvent(new Event('resize'));
+  } catch(e) {
+    if(box===document.getElementById('operational-stats')) box.textContent='Ошибка журналов: '+e.message;
+  }
+}
+
 async function dashboard() {
   const c = document.getElementById('content');
   const request = ++dashboardRequest;
@@ -1248,9 +1273,11 @@ async function dashboard() {
       '<div class="dashboard-grid-two compact-overview"><section class="panel"><div class="section-title">Динамика откликов</div><div class="admin-trend-wrap">'+dailyTrendChart(period.daily||[])+'</div>'+statusLegend()+'<p class="admin-muted">Дата создания отклика, цвет — текущий статус в SQLite.</p></section>'+
       '<section class="panel"><div class="section-title">Конверсия и изменения</div><div class="conversion-grid"><div><small>Продвижение</small><strong class="metric-green">'+metricPercent(period.progress_rate)+'</strong></div><div><small>Доля отказов</small><strong class="metric-red">'+metricPercent(period.rejection_rate)+'</strong></div><div><small>Наблюдаемые приглашения</small><strong>'+metricNumber(observed?.invitation)+'</strong></div><div><small>Наблюдаемые отказы</small><strong>'+metricNumber(observed?.discard)+'</strong></div></div><p class="admin-muted">Продвижение = приглашение, интервью или принятие / все отклики периода. Изменения статусов фиксируются при синхронизации, не задним числом. Доступно по '+(changes.profiles_available||0)+' из '+(changes.profiles_total||0)+' аккаунтов.</p></section></div>'+
       '<section class="section"><div class="section-title">Аккаунты · выбранный период</div><div class="table-wrap dense-table"><table><thead><tr><th>Аккаунт</th><th>Авторизация</th><th>Всего</th><th>Приглаш.</th><th>Интервью</th><th>Принят</th><th>Отказы</th><th>Продвижение</th><th>Доля отказов</th><th>Обновление</th></tr></thead><tbody>'+(accountRows||'<tr class="empty-row"><td colspan="10">Нет данных</td></tr>')+'</tbody></table></div></section>'+
+      '<details class="panel ops-panel" open><summary>Сегодня · операции и LLM <button class="btn btn-secondary" type="button" onclick="event.preventDefault();loadOperationalStats()">Обновить</button></summary><div id="operational-stats" aria-live="polite"></div></details>'+
       '<section class="section"><div class="section-title">Последние отклики <button class="btn btn-secondary section-action" onclick="goPage(\'negotiations\')">Вся история →</button></div><div class="table-wrap dense-table"><table><thead><tr>'+scopeColumn+'<th>Статус</th><th>Вакансия</th><th>Работодатель</th><th>Создан</th></tr></thead><tbody>'+(recent||'<tr class="empty-row"><td colspan="'+scopeColspan+'">Нет данных</td></tr>')+'</tbody></table></div></section>'+
       '<div class="dashboard-grid-two"><section class="section"><div class="section-title">Локальная база · за всё время</div><div class="summary-line">Вакансии: '+metricNumber(t.vacancies)+' · Пропущено: '+metricNumber(t.skipped)+' · Работодатели: '+metricNumber(t.employers)+'</div><div class="table-wrap"><table><thead><tr><th>Причины пропуска</th><th>Кол-во</th></tr></thead><tbody>'+(skipRows||'<tr><td colspan="2">Нет данных</td></tr>')+'</tbody></table></div></section><section class="section"><div class="section-title">Резюме · за всё время</div><div class="table-wrap"><table><thead><tr>'+scopeColumn+'<th>Резюме</th><th>Отклики</th><th>Просмотры</th><th>Новые</th></tr></thead><tbody>'+(resumes||'<tr><td colspan="'+(isAllAccounts()?5:4)+'">Нет данных</td></tr>')+'</tbody></table></div></section></div>'+
       '<details class="panel"><summary>Проверка актуальных данных HH</summary><button class="btn btn-secondary" onclick="'+(isAllAccounts()?'refreshAllLiveSummaries()':'refreshLiveSummary()')+'">Проверить HH API</button><div id="hh-live-summary" class="admin-live-summary" aria-live="polite">Ещё не проверяли</div></details>';
+    loadOperationalStats();
     c.querySelectorAll('.metric-button').forEach(button=>button.addEventListener('click',()=>{
       window._negState=button.dataset.state;
       negDays=dashboardDays; negPage=0; negSearch=''; goPage('negotiations');
