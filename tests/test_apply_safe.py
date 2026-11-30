@@ -95,14 +95,18 @@ def test_runtime_ai_failure_uses_account_fallback_and_contact(monkeypatch) -> No
     operation.response_delay_min = operation.response_delay_max = 0
     operation.tool.api_client = Mock()
     operation.tool.api_client.post.return_value = {}
-    assert operation._send_vacancy_response(_vacancy(), "resume-1", letter, resume=_resume()).accepted
+    assert operation._send_vacancy_response(
+        _vacancy(), "resume-1", letter, resume=_resume()
+    ).accepted
     assert operation.tool.api_client.post.call_args.args[1]["message"] == letter
 
 
 def test_failed_preflight_uses_fallback_without_calling_writer(monkeypatch) -> None:
     monkeypatch.setenv("HH_COVER_FALLBACK_ONLY", "1")
     operation = Operation()
-    operation.force_message = operation.cover_letter_fallback_enabled = operation.cover_letter_ai = True
+    operation.force_message = operation.cover_letter_fallback_enabled = (
+        operation.cover_letter_ai
+    ) = True
     operation.cover_fallback_allow_without_contact = True
     operation.cover_letter = "Здравствуйте! Прошу рассмотреть моё резюме. Буду рад обсудить задачи."
     operation.cover_fallback_count = 0
