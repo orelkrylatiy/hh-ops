@@ -26,7 +26,7 @@ from ..constants import (
     OPENCODE_FALLBACK_MODEL,
     OPENCODE_PRIMARY_MODEL,
 )
-from .llm_usage import opencode_usage, record_usage
+from ..llm_usage import opencode_usage, record_usage
 
 logger = logging.getLogger(__name__)
 

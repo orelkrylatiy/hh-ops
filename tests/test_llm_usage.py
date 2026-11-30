@@ -1,7 +1,7 @@
 import json
 import time
 
-from hh_applicant_tool.utils.llm_usage import opencode_usage, record_usage, usage_path
+from hh_applicant_tool.llm_usage import opencode_usage, record_usage, usage_path
 
 
 def test_usage_is_metadata_only():

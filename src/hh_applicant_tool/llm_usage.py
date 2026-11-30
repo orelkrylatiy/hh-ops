@@ -20,7 +20,7 @@ def usage_path() -> Path:
     configured = os.environ.get("HH_LLM_USAGE_PATH")
     if configured:
         return Path(configured).expanduser()
-    root = Path(__file__).resolve().parents[3]
+    root = Path(__file__).resolve().parents[2]
     if (root / "pyproject.toml").is_file():
         return root / "logs" / "llm-usage.jsonl"
     return Path.home() / ".local" / "share" / "hh-ops" / "llm-usage.jsonl"

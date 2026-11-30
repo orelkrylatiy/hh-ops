@@ -10,7 +10,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from hh_applicant_tool.utils.llm_usage import usage_path
+from hh_applicant_tool.llm_usage import usage_path
 
 
 def summarize(path: Path, days: int, prices: dict) -> list[dict]:
@@ -25,6 +25,8 @@ def summarize(path: Path, days: int, prices: dict) -> list[dict]:
             "reasoning_tokens": 0,
             "reported_cost_usd": 0.0,
             "reported_cost_calls": 0,
+            "native_cost": 0.0,
+            "native_cost_calls": 0,
             "estimated_usd": 0.0,
             "estimated_calls": 0,
         }
@@ -53,6 +55,9 @@ def summarize(path: Path, days: int, prices: dict) -> list[dict]:
                 row["input_tokens"] += inp
                 row["output_tokens"] += out
             row["reasoning_tokens"] += usage.get("reasoning_tokens", 0)
+            if "cost" in usage:
+                row["native_cost"] += usage["cost"]
+                row["native_cost_calls"] += 1
             cost = usage.get("cost_usd")
             if cost is not None:
                 row["reported_cost_calls"] += 1
@@ -96,7 +101,8 @@ def main() -> int:
             f"reasoning={row['reasoning_tokens']} usage_known={row['usage_known']} "
             f"reported_usd={row['reported_cost_usd']:.6f} ({known} calls) "
             f"estimated_usd={row['estimated_usd']:.6f} ({estimated} calls) "
-            f"unknown_cost={unknown}"
+            f"native_cost={row['native_cost']:.6f} ({row['native_cost_calls']} calls; currency unspecified) "
+            f"unknown_usd_cost={unknown}"
         )
     return 0
 

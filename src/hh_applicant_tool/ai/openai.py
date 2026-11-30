@@ -8,7 +8,7 @@ from threading import Lock
 
 import requests
 
-from ..utils.llm_usage import record_usage
+from ..llm_usage import record_usage
 from .base import AIError
 
 logger = logging.getLogger(__package__)
@@ -168,7 +168,10 @@ class ChatOpenAI:
                 response = self._request(payload)
             except requests.exceptions.RequestException as ex:
                 record_usage(
-                    "profile-http", self.model, started=started, operation="direct",
+                    "profile-http",
+                    self.model,
+                    started=started,
+                    operation="direct",
                     status="request_error",
                 )
                 if attempt >= self.max_retries:
@@ -180,8 +183,12 @@ class ChatOpenAI:
 
             if response.status_code >= 400:
                 record_usage(
-                    "profile-http", self.model, started=started, operation="direct",
-                    status="http_error", http_status=response.status_code,
+                    "profile-http",
+                    self.model,
+                    started=started,
+                    operation="direct",
+                    status="http_error",
+                    http_status=response.status_code,
                 )
             is_transient = response.status_code in {408, 409, 425, 429} or (
                 500 <= response.status_code < 600
@@ -208,14 +215,22 @@ class ChatOpenAI:
                 raise OpenAIError(f"Network error: {ex}") from ex
             except ValueError as ex:
                 record_usage(
-                    "profile-http", self.model, started=started, operation="direct",
-                    status="invalid_json", http_status=response.status_code,
+                    "profile-http",
+                    self.model,
+                    started=started,
+                    operation="direct",
+                    status="invalid_json",
+                    http_status=response.status_code,
                 )
                 raise OpenAIError(f"Invalid JSON response: {ex}") from ex
 
             record_usage(
-                "profile-http", self.model, started=started, operation="direct",
-                status="http_success", http_status=response.status_code,
+                "profile-http",
+                self.model,
+                started=started,
+                operation="direct",
+                status="http_success",
+                http_status=response.status_code,
                 usage=data.get("usage") if isinstance(data, dict) else None,
             )
             if not isinstance(data, dict):
@@ -253,11 +268,28 @@ class ChatOpenAI:
             if self.system_prompt:
                 messages.append({"role": "system", "content": self.system_prompt})
             messages.append({"role": "user", "content": message})
-            text = provider.generate(
-                messages,
-                temperature=self.temperature,
-                max_tokens=self.max_completion_tokens,
-            )
+            started = time.monotonic()
+            try:
+                text = provider.generate(
+                    messages,
+                    temperature=self.temperature,
+                    max_tokens=self.max_completion_tokens,
+                )
+            finally:
+                # This raw provider call bypasses CommunicationFramework events.
+                from humanizer_framework.telemetry import provider_snapshot
+
+                snapshot = provider_snapshot(provider)
+                for leg in snapshot.get("provider_attempt_details", []):
+                    record_usage(
+                        leg["provider"],
+                        leg.get("model"),
+                        started=started,
+                        operation="raw_text",
+                        status=leg["status"],
+                        usage=leg.get("usage"),
+                        elapsed_ms=leg["elapsed_ms"],
+                    )
         except Exception as ex:
             raise OpenAIError(f"framework chain failed: {ex}") from ex
         # reasoning-модели иногда протаскивают блок размышления в content
