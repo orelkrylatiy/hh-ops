@@ -83,7 +83,10 @@ def test_runtime_ai_failure_uses_account_fallback_and_contact(monkeypatch) -> No
     operation._build_cover_letter_context = Mock(return_value="context")
     operation.cover_letter_ai = True
     operation.tool = SimpleNamespace(config={"contact": {"telegram": "https://t.me/example"}})
-    monkeypatch.setattr("hh_applicant_tool.operations._apply_vacancies_apply_flow.FrameworkWriter", Mock(side_effect=AIError("LLM down")))
+    monkeypatch.setattr(
+        "hh_applicant_tool.operations._apply_vacancies_apply_flow.FrameworkWriter",
+        Mock(side_effect=AIError("LLM down")),
+    )
     letter = operation._build_cover_letter(_vacancy(), _resume(), _placeholders())
     assert "рассмотреть моё резюме" in letter
     assert "https://t.me/example" in letter
@@ -105,7 +108,9 @@ def test_failed_preflight_uses_fallback_without_calling_writer(monkeypatch) -> N
     operation.cover_fallback_count = 0
     operation.tool = SimpleNamespace(config={})
     writer = Mock(side_effect=AssertionError("writer should not be called"))
-    monkeypatch.setattr("hh_applicant_tool.operations._apply_vacancies_apply_flow.FrameworkWriter", writer)
+    monkeypatch.setattr(
+        "hh_applicant_tool.operations._apply_vacancies_apply_flow.FrameworkWriter", writer
+    )
     assert "рассмотреть" in operation._build_cover_letter(_vacancy(), _resume(), _placeholders())
     writer.assert_not_called()
 

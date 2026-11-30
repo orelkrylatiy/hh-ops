@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 from ..ai.base import AIError
 from ..api import datatypes
 from ..utils.misc import expand_env_placeholders, load_prompt
-from ..utils.string import rand_text, render_template
 from ._apply_vacancies_apply_flow import (
     VacancyResponseResult,
     append_application_contact,
