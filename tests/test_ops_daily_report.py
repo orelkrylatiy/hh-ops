@@ -248,3 +248,20 @@ def test_legacy_reply_errors_override_incorrect_success_marker(tmp_path):
     assert report["totals"]["reply_candidates"] == 3
     assert report["totals"]["replies_manual"] == 2
     assert report["totals"]["runs_failed"] == 1
+
+
+def test_plain_success_marker_is_counted_by_profile(tmp_path: pathlib.Path) -> None:
+    logs = tmp_path / "logs" / "profiles"
+    logs.mkdir(parents=True)
+    (logs / "account1-apply.log").write_text(
+        "[2026-09-09 10:00:00] HH_RUN_START profile=account1 command=apply mode=live\n"
+        "Отправили отклик на вакансию https://hh.ru/vacancy/secret-one\n"
+        "📨 Отправили отклик на вакансию с тестом https://hh.ru/vacancy/secret-two\n"
+        "2026-09-09 10:00:01 - INFO - Preview: Отправили отклик на вакансию (example)\n"
+        "[2026-09-09 10:00:02] HH_RUN_END profile=account1 command=apply mode=live status=0\n",
+        encoding="utf-8",
+    )
+    report = _run_report(tmp_path)
+    assert report["profiles"]["account1"]["apply"]["sent"] == 2
+    assert report["totals"]["applications_sent"] == 2
+    assert "secret-one" not in json.dumps(report)

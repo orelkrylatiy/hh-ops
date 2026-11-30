@@ -220,7 +220,7 @@ def _parse_reply_summary(line: str) -> dict[str, int] | None:
 
 
 def _apply_line_metrics(line: str, metrics: dict) -> None:
-    if "📨 Отправили отклик на вакансию" in line:
+    if line.lstrip().removeprefix("📨 ").startswith("Отправили отклик на вакансию "):
         metrics["sent"] += 1
     if "dry-run: would send a response" in line:
         metrics["dry_run_planned"] += 1
