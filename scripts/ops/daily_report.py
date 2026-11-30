@@ -19,6 +19,8 @@ from datetime import date, datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from hh_applicant_tool.analytics import APPLY_EVENTS, negotiation_cohort, observed_status_changes
+
 DEFAULT_TIMEZONE = "Europe/Moscow"
 DATABASE_FILENAME = "data"
 
@@ -155,6 +157,7 @@ def _profile_metrics() -> dict:
             "fallback": 0,
         },
         "log_events": {},
+        "application_observations": {},
         "database": {
             "exists": False,
             "read_error": False,
@@ -251,6 +254,7 @@ def _scan_logs(root: Path, config_dir: Path, target: date) -> tuple[dict, dict[s
     files_by_source: Counter[str] = Counter()
     profiles: dict[str, dict] = defaultdict(_profile_metrics)
     http_sends: dict[str, Counter[str]] = defaultdict(Counter)
+    observed: dict[tuple[str, str, str], Counter[str]] = defaultdict(Counter)
     lines_for_day = 0
 
     for path in _discover_log_files(root, config_dir):
@@ -336,6 +340,11 @@ def _scan_logs(root: Path, config_dir: Path, target: date) -> tuple[dict, dict[s
                         profile_events = profile["log_events"]
                         profile_events[event_name] = profile_events.get(event_name, 0) + 1
 
+                if source in {"profile", "wrapper"} and profile_name != "global":
+                    metric = re.search(r"HH_APPLY_METRIC mode=(live|dry-run) event=([a-z_]+)\b", line)
+                    if metric and metric.group(2) in APPLY_EVENTS:
+                        observed[(profile_name, metric.group(1), metric.group(2))][source] += 1
+
                 if active_target_run is not None:
                     _apply_line_metrics(line, profile["apply"])
                 if profile_name != "global" and (reply_summary := _parse_reply_summary(line)):
@@ -351,6 +360,10 @@ def _scan_logs(root: Path, config_dir: Path, target: date) -> tuple[dict, dict[s
         for operation in ("apply", "reply"):
             metrics = profiles[profile_name][operation]
             metrics["sent"] = max(metrics["sent"], counts[operation])
+
+    # Duplicate logger records can appear in both profile and wrapper logs.
+    for (profile_name, mode, event), sources in observed.items():
+        profiles[profile_name]["application_observations"].setdefault(mode, {})[event] = max(sources.values())
 
     return (
         {
@@ -399,6 +412,12 @@ def _database_metrics(path: Path) -> dict:
                 continue
             row = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()
             result["tables"][table] = int(row[0] or 0) if row else 0
+        if _table_exists(conn, "negotiations"):
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(negotiations)")}
+            if {"state", "created_at"} <= columns:
+                cohort = negotiation_cohort(conn, 30)
+                result["cohort_30d"] = {key: value for key, value in cohort.items() if key != "daily"}
+                result["observed_status_changes_30d"] = observed_status_changes(conn, 30)
     except sqlite3.Error:
         result["read_error"] = True
     finally:

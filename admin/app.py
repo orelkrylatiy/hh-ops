@@ -34,6 +34,12 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from hh_applicant_tool import constants
+from hh_applicant_tool.analytics import (
+    empty_states,
+    negotiation_cohort,
+    observed_status_changes,
+    state_summary,
+)
 from hh_applicant_tool.ai import ChatOpenAI, OpenAIError
 from hh_applicant_tool.automation.reply_worker import (
     CONTEXT_DISCLAIMER_RE,
@@ -647,6 +653,10 @@ def get_stats(
     resume_views: list[dict[str, Any]] = []
     profile_totals: list[dict[str, Any]] = []
     profile_daily: list[dict[str, Any]] = []
+    cohort_states = empty_states()
+    cohort_daily = defaultdict(empty_states)
+    observed_states = Counter()
+    observed_profiles = 0
     # Дни считаем по UTC — date('now') в SQLite тоже UTC, иначе крайние дни теряются
     day_keys = [
         (datetime.now(timezone.utc).date() - timedelta(days=offset)).isoformat()
@@ -730,6 +740,18 @@ def get_stats(
                 """,
             ):
                 resume_views.append({"profile": account_profile, **row})
+            cohort = negotiation_cohort(conn, days)
+            account_totals["period"] = {key: value for key, value in cohort.items() if key != "daily"}
+            changes = observed_status_changes(conn, days)
+            account_totals["observed_changes"] = changes
+            if changes["available"]:
+                observed_profiles += 1
+                observed_states.update(changes["states"])
+            for key, count in cohort["states"].items():
+                cohort_states[key] += count
+            for row in cohort["daily"]:
+                for key, count in row["states"].items():
+                    cohort_daily[row["day"]][key] += count
             account_totals["states"] = dict(account_states)
             progressed = sum(account_states[state] for state in ("invitation", "interview", "hired"))
             account_totals["progress_rate"] = round(
@@ -775,6 +797,17 @@ def get_stats(
             "resumes": totals["resumes"],
         },
         "profile_totals": profile_totals,
+        "period": {
+            **state_summary(cohort_states),
+            "from": day_keys[0],
+            "to": day_keys[-1],
+            "daily": [
+                {"day": day, "cnt": sum(cohort_daily[day].values()), "states": cohort_daily[day]}
+                for day in day_keys
+            ],
+            "note": "Current local states of negotiations created in the selected UTC period.",
+        },
+        "observed_changes": {"profiles_available": observed_profiles, "profiles_total": len(profile_totals), "states": dict(observed_states) if observed_profiles else None},
         "daily_applications_by_profile": profile_daily,
         "negotiations_by_state": [
             {"state": state, "cnt": count}
@@ -802,34 +835,58 @@ def list_negotiations(
     profile: str = Query("default"),
     scope: str = Query("profile"),
     state: str | None = Query(None),
+    search: str | None = Query(None, max_length=200),
+    days: int | None = Query(None, ge=1, le=90),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ):
     normalized_scope, connections, unavailable = _iter_profile_connections(profile, scope)
     items: list[dict[str, Any]] = []
+    total = 0
+    counts: Counter[str] = Counter()
     try:
         for account_profile, conn in connections:
-            where, where_params = _build_optional_filter("n.state", state)
+            clauses: list[str] = []
+            params: list[Any] = []
+            if search:
+                clauses.append("(v.name LIKE ? OR e.name LIKE ?)")
+                params.extend([f"%{search}%"] * 2)
+            if days is not None:
+                clauses.append("date(n.created_at) BETWEEN date('now', ?) AND date('now')")
+                params.append(f"-{days - 1} days")
+            joins = """ FROM negotiations n
+                LEFT JOIN vacancies v ON v.id = n.vacancy_id
+                LEFT JOIN employers e ON e.id = n.employer_id """
+            where = " WHERE " + " AND ".join(clauses) if clauses else ""
+            for row in q(conn, "SELECT n.state, count(*) AS cnt" + joins + where + " GROUP BY n.state", params):
+                counts[row["state"] or "other"] += row["cnt"]
+            if state == "discard":
+                clauses.append("n.state IN ('discard', 'rejection')")
+            elif state == "interview":
+                clauses.append("n.state IN ('interview', 'phone_interview')")
+            elif state == "other":
+                clauses.append("(n.state IS NULL OR n.state NOT IN ('response', 'invitation', 'interview', 'phone_interview', 'hired', 'discard', 'rejection'))")
+            elif state:
+                clauses.append("n.state = ?")
+                params.append(state)
+            where = " WHERE " + " AND ".join(clauses) if clauses else ""
+            total += (q1(conn, "SELECT count(*) AS c" + joins + where, params) or {}).get("c", 0)
             rows = q(conn, """
                 SELECT n.id, n.state, n.chat_id, n.resume_id, n.created_at, n.updated_at,
                        v.name as vacancy_name, v.alternate_url as vacancy_url,
                        v.salary_from, v.salary_to, v.currency,
                        e.name as employer_name
-                FROM negotiations n
-                LEFT JOIN vacancies v ON v.id = n.vacancy_id
-                LEFT JOIN employers e ON e.id = n.employer_id
-            """ + where + """
-                ORDER BY n.created_at DESC
-            """, where_params)
+            """ + joins + where + " ORDER BY n.created_at DESC, n.id DESC LIMIT ?", [*params, offset + limit])
             items.extend({"profile": account_profile, **row} for row in rows)
     finally:
         for _, conn in connections:
             conn.close()
-    items.sort(key=lambda item: item.get("created_at") or "", reverse=True)
+    items.sort(key=lambda item: (item.get("created_at") or "", item.get("id") or 0, item["profile"]), reverse=True)
     return {
         "scope": normalized_scope,
         "items": items[offset : offset + limit],
-        "total": len(items),
+        "total": total,
+        "summary": state_summary(dict(counts)),
         "unavailable_profiles": unavailable,
     }
 

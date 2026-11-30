@@ -85,6 +85,13 @@ def public_profiles(profiles: dict, key: bytes) -> dict:
                 field: profile["apply"].get(field, 0)
                 for field in ("sent", "dry_run_planned", "ai_errors", "quota_reached")
             },
+            "application_observations": profile.get("application_observations", {}),
+            "database_snapshot": {
+                "available": profile["database"]["exists"] and not profile["database"]["read_error"],
+                "table_counts": profile["database"]["tables"],
+                "cohort_30d": profile["database"].get("cohort_30d"),
+                "observed_status_changes_30d": profile["database"].get("observed_status_changes_30d"),
+            },
             "reply": {
                 field: profile["reply"].get(field, 0)
                 for field in (

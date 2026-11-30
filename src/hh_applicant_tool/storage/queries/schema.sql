@@ -83,6 +83,30 @@ CREATE TABLE IF NOT EXISTS negotiations (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+/* Aggregate observed state changes only. No negotiation IDs or messages. */
+CREATE TABLE IF NOT EXISTS negotiation_status_counts (
+    day TEXT NOT NULL,
+    state TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, state)
+);
+CREATE TRIGGER IF NOT EXISTS trg_negotiation_status_counts
+AFTER UPDATE OF state ON negotiations
+WHEN OLD.state IS NOT NEW.state
+BEGIN
+    INSERT INTO negotiation_status_counts(day, state, count)
+    VALUES (
+        date('now'),
+        CASE
+            WHEN NEW.state = 'rejection' THEN 'discard'
+            WHEN NEW.state = 'phone_interview' THEN 'interview'
+            WHEN NEW.state IN ('response', 'invitation', 'interview', 'hired', 'discard') THEN NEW.state
+            ELSE 'other'
+        END,
+        1
+    )
+    ON CONFLICT(day, state) DO UPDATE SET count = count + 1;
+END;
 /* ===================== settings ===================== */
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,

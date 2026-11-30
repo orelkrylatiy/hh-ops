@@ -796,6 +796,7 @@ class ApplyVacanciesApplyFlowMixin:
 
         self._init_ai_filter_for_resume(resume)
 
+        metric_mode = "dry-run" if self.dry_run else "live"
         for vacancy in self._get_vacancies(resume_id=resume["id"]):
             claimed_for_vacancy = False
             claim_confirmed = False
@@ -808,6 +809,7 @@ class ApplyVacanciesApplyFlowMixin:
                     )
                     return
 
+                logger.info("HH_APPLY_METRIC mode=%s event=considered", metric_mode)
                 employer = vacancy.get("employer", {})
                 message_placeholders = {
                     "vacancy_name": vacancy.get("name", ""),
@@ -822,6 +824,7 @@ class ApplyVacanciesApplyFlowMixin:
 
                 routing = self._vacancy_routing()
                 if routing.enabled and not routing.matches(vacancy):
+                    logger.info("HH_APPLY_METRIC mode=%s event=routing_skipped", metric_mode)
                     logger.info(
                         "Пропуск вакансии по маршрутизации: %s",
                         vacancy.get("alternate_url", vacancy.get("id")),
@@ -829,8 +832,10 @@ class ApplyVacanciesApplyFlowMixin:
                     continue
 
                 if self._should_skip_vacancy_basic(vacancy, resume["id"]):
+                    logger.info("HH_APPLY_METRIC mode=%s event=basic_skipped", metric_mode)
                     continue
                 if self._should_skip_by_ai(vacancy, resume["id"]):
+                    logger.info("HH_APPLY_METRIC mode=%s event=ai_skipped", metric_mode)
                     continue
 
                 employer_id = self._load_employer_contacts(
@@ -845,6 +850,7 @@ class ApplyVacanciesApplyFlowMixin:
                 )
                 claimed = self.dry_run or not routing.enabled or routing.claim(vacancy["id"])
                 if not claimed:
+                    logger.info("HH_APPLY_METRIC mode=%s event=already_claimed", metric_mode)
                     logger.info(
                         "Вакансия уже закреплена за другим профилем: %s",
                         vacancy.get("alternate_url", vacancy.get("id")),
@@ -872,14 +878,17 @@ class ApplyVacanciesApplyFlowMixin:
                         message_placeholders,
                         letter,
                     )
-                elif routing.enabled and not self.dry_run:
-                    routing.release(vacancy["id"])
+                else:
+                    logger.info("HH_APPLY_METRIC mode=%s event=send_not_accepted", metric_mode)
+                    if routing.enabled and not self.dry_run:
+                        routing.release(vacancy["id"])
             except LimitExceeded:
                 do_apply = False
                 logger.warning("Достигли лимита на отклики")
             except ApiError as ex:
                 logger.warning(ex)
             except AIError as ex:
+                logger.info("HH_APPLY_METRIC mode=%s event=ai_error", metric_mode)
                 self.ai_error_count += 1
                 logger.error(ex)
             except BadResponse as ex:
