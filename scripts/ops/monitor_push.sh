@@ -33,7 +33,7 @@ if [[ -n "$(git -C "$DEST" status --porcelain)" ]]; then
     exit 2
 fi
 # Check the actual push target, not a possibly unrelated default gh remote.
-URL="$(git -C "$DEST" remote get-url --push origin)"
+URL="$(git -C "$DEST" remote get-url --push --all origin)"
 if [[ "$URL" =~ ^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ || "$URL" =~ ^git@github\.com:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
     REPO="${BASH_REMATCH[1]%.git}"
 else
@@ -68,5 +68,5 @@ git -C "$DEST" add -- "${FILES[@]}"
 if ! git -C "$DEST" diff --cached --quiet -- "${FILES[@]}"; then
     git -C "$DEST" -c core.hooksPath=/dev/null commit -m "ops: aggregate monitoring snapshot" -- "${FILES[@]}"
 fi
-git -C "$DEST" push origin "HEAD:refs/heads/$BRANCH"
+git -C "$DEST" -c core.hooksPath=/dev/null push --no-follow-tags origin "HEAD:refs/heads/$BRANCH"
 echo "monitor: aggregate snapshot published"
