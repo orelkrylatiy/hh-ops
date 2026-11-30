@@ -22,7 +22,7 @@ prettytable = "^3.6.0"
 # Communication layer (planner/policies/validators). Pin на commit: любое
 # изменение planner'а меняет исходящие тексты, обновление только явным bump.
 # Локальная разработка фреймворка: pip install -e ../humanizer-framework
-humanizer-framework = { git = "https://github.com/orelkrylatiy/humanizer-framework.git", rev = "03589c21aec1dcfe56278be0378562a9f509c82c" }
+humanizer-framework = { git = "https://github.com/orelkrylatiy/humanizer-framework.git", rev = "da89806ee436ad5a7d48c8402863960b5c2c13ca" }
 # poetry add playwright --optional
 playwright = { version = "^1.57.0", optional = true }
 # Он не работает или устаревший

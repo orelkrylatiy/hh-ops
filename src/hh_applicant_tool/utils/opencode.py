@@ -26,6 +26,7 @@ from ..constants import (
     OPENCODE_FALLBACK_MODEL,
     OPENCODE_PRIMARY_MODEL,
 )
+from .llm_usage import opencode_usage, record_usage
 
 logger = logging.getLogger(__name__)
 
@@ -107,16 +108,29 @@ def _run_kimi_api(
         },
         method="POST",
     )
+    started = time.monotonic()
+    operation = "image" if files else "text"
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
+        record_usage(
+            "kimi-http", model, started=started, operation=operation,
+            status="http_error", http_status=exc.code,
+        )
         logger.warning("Kimi API unavailable (HTTP %s); using OpenCode fallback", exc.code)
         return None
     except Exception as exc:  # noqa: BLE001
+        record_usage(
+            "kimi-http", model, started=started, operation=operation, status="request_error",
+        )
         logger.warning("Kimi API request failed (%s); using OpenCode fallback", type(exc).__name__)
         return None
 
+    record_usage(
+        "kimi-http", model, started=started, operation=operation, status="http_success",
+        http_status=200, usage=result.get("usage") if isinstance(result, dict) else None,
+    )
     choices = result.get("choices") or []
     message = choices[0].get("message", {}) if choices else {}
     answer = message.get("content")
@@ -257,13 +271,24 @@ def run_opencode(
     kimi_answer = _run_kimi_api(prompt, files=files, timeout=timeout)
     if kimi_answer is not None:
         return kimi_answer
-    process = spawn_opencode(
-        prompt,
-        models=models,
-        cwd=cwd,
-        files=files,
-        standalone=standalone,
-    )
+    cli_started = time.monotonic()
+    # Do not claim a particular model if the launcher had multiple candidates.
+    cli_model = models[0] if len(models) == 1 else None
+    operation = "image" if files else "text"
+    try:
+        process = spawn_opencode(
+            prompt,
+            models=models,
+            cwd=cwd,
+            files=files,
+            standalone=standalone,
+        )
+    except Exception:
+        record_usage(
+            "opencode-cli", cli_model, started=cli_started, operation=operation,
+            status="launch_error",
+        )
+        raise
     timed_out = False
     try:
         stdout, stderr = process.communicate(timeout=timeout)
@@ -285,9 +310,18 @@ def run_opencode(
         try:
             stdout, stderr = process.communicate(timeout=10)
         except subprocess.TimeoutExpired:
+            record_usage(
+                "opencode-cli", cli_model, started=cli_started, operation=operation,
+                status="timeout",
+            )
             raise TimeoutError("OpenCode process tree did not close its pipes") from None
 
     answer, complete, event_types = _completed_opencode_text(stdout or "")
+    record_usage(
+        "opencode-cli", cli_model, started=cli_started, operation=operation,
+        status="success" if complete and (timed_out or process.returncode == 0) else "error",
+        usage=opencode_usage(stdout or ""),
+    )
     logger.info(
         "OpenCode result: pid=%s elapsed=%.1fs returncode=%s timed_out=%s "
         "complete=%s events=%s output_chars=%d",

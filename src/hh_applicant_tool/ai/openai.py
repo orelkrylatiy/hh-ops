@@ -8,6 +8,7 @@ from threading import Lock
 
 import requests
 
+from ..utils.llm_usage import record_usage
 from .base import AIError
 
 logger = logging.getLogger(__package__)
@@ -162,9 +163,14 @@ class ChatOpenAI:
             OpenAIError: при сетевой ошибке, исчерпании попыток или невалидном ответе.
         """
         for attempt in range(self.max_retries + 1):
+            started = time.monotonic()
             try:
                 response = self._request(payload)
             except requests.exceptions.RequestException as ex:
+                record_usage(
+                    "profile-http", self.model, started=started, operation="direct",
+                    status="request_error",
+                )
                 if attempt >= self.max_retries:
                     raise OpenAIError(f"Network error: {ex}") from ex
                 delay = max(self._min_request_interval * (attempt + 1), 1.0)
@@ -172,6 +178,11 @@ class ChatOpenAI:
                 time.sleep(delay)
                 continue
 
+            if response.status_code >= 400:
+                record_usage(
+                    "profile-http", self.model, started=started, operation="direct",
+                    status="http_error", http_status=response.status_code,
+                )
             is_transient = response.status_code in {408, 409, 425, 429} or (
                 500 <= response.status_code < 600
             )
@@ -196,8 +207,17 @@ class ChatOpenAI:
             except requests.exceptions.RequestException as ex:
                 raise OpenAIError(f"Network error: {ex}") from ex
             except ValueError as ex:
+                record_usage(
+                    "profile-http", self.model, started=started, operation="direct",
+                    status="invalid_json", http_status=response.status_code,
+                )
                 raise OpenAIError(f"Invalid JSON response: {ex}") from ex
 
+            record_usage(
+                "profile-http", self.model, started=started, operation="direct",
+                status="http_success", http_status=response.status_code,
+                usage=data.get("usage") if isinstance(data, dict) else None,
+            )
             if not isinstance(data, dict):
                 raise OpenAIError("Invalid JSON response: expected an object")
 
@@ -215,7 +235,7 @@ class ChatOpenAI:
 
     def complete(self, message: str) -> str:
         """Генерирует текст. Транспорт: цепочка humanizer-framework
-        (GLM → OpenCode, ключи в .env). Vision-капча (solve_captcha)
+        (общая HTTP-цепочка, ключи в .env). Vision-капча (solve_captcha)
         всегда ходит напрямую, как раньше.
 
         Args:

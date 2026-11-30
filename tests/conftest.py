@@ -63,3 +63,10 @@ def sample_resume_data() -> dict:
         "title": "Senior Python Developer",
         "status": {"id": "published"},
     }
+
+
+@pytest.fixture(autouse=True)
+def _isolate_usage_files(monkeypatch, tmp_path):
+    """Mock API calls must never pollute real spending reports."""
+    monkeypatch.setenv("HH_LLM_USAGE_PATH", str(tmp_path / "hh-usage.jsonl"))
+    monkeypatch.setenv("HUMANIZER_TELEMETRY_PATH", str(tmp_path / "humanizer-usage.jsonl"))
