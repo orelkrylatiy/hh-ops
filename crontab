@@ -10,9 +10,7 @@ SHELL=/bin/bash
 
 @reboot cd /app && /bin/bash /app/startup.sh >> /app/logs/cron.log 2>&1
 
-# Build yesterday's aggregate diagnostic snapshot even when automation is off.
-# This only reads local logs/SQLite and writes ops/*.json; it does not call HH/LLM.
-20 2 * * * cd /app && . /tmp/hh-runtime.env && /usr/local/bin/python3 /app/scripts/ops/daily_report.py --date yesterday >> /app/logs/ops-daily.log 2>&1
+# Monitoring publication is installed on the host, not inside the container.
 
 # Refresh resume visibility shortly before the daily application batch.
 0 9 * * * cd /app && /bin/bash /app/scripts/cron-job.sh boost >> /app/logs/cron.log 2>&1

@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from daily_report import DEFAULT_TIMEZONE, _resolve_date, _timezone, build_report, write_report
@@ -57,17 +57,18 @@ def main() -> int:
     root = args.root.resolve()
     target = _resolve_date("today", _timezone(args.timezone))
     output = args.output_dir.resolve()
-    report = build_report(root, target, args.timezone)
-    # Public monitoring is deliberately more restrictive than local daily reports.
-    # No profile keys, arbitrary model names, request IDs or raw data leave the host.
-    profiles = report.pop("profiles")
-    report["profile_count"] = len(profiles)
-    report["apply_events"] = {
-        key: sum(profile["apply"].get(key, 0) for profile in profiles.values())
-        for key in ("captcha_required", "captcha_failed", "quota_reached")
-    }
-    report["privacy"]["profile_identifiers_included"] = False
-    write_report(report, output)
+    # Rebuild yesterday after midnight so a once-daily schedule retains complete
+    # calendar-day totals. Write today last so latest.json is the current view.
+    for day in (target - timedelta(days=1), target):
+        report = build_report(root, day, args.timezone)
+        profiles = report.pop("profiles")
+        report["profile_count"] = len(profiles)
+        report["apply_events"] = {
+            key: sum(profile["apply"].get(key, 0) for profile in profiles.values())
+            for key in ("captcha_required", "captcha_failed", "quota_reached")
+        }
+        report["privacy"]["profile_identifiers_included"] = False
+        write_report(report, output)
     write_json(
         output / "runtime.json",
         {

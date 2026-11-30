@@ -231,7 +231,8 @@ jobs:
             scripts/all-profiles.sh \
             scripts/setup-cron.sh \
             scripts/write-runtime-env.sh \
-            scripts/ops/daily_publish.sh \
+            scripts/ops/monitor_push.sh \
+            scripts/ops/setup_monitor_cron.sh \
             container-entrypoint.sh \
             startup.sh
           sh -n githooks/pre-commit
@@ -250,7 +251,8 @@ jobs:
             scripts/all-profiles.sh \
             scripts/setup-cron.sh \
             scripts/write-runtime-env.sh \
-            scripts/ops/daily_publish.sh \
+            scripts/ops/monitor_push.sh \
+            scripts/ops/setup_monitor_cron.sh \
             container-entrypoint.sh \
             startup.sh \
             githooks/pre-commit

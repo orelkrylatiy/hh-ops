@@ -52,12 +52,21 @@ if [[ -L "$DEST/ops" || -L "$DEST/ops/daily" ]]; then
     exit 2
 fi
 mkdir -p "$DEST/ops/daily"
-REPORT="$(basename "$(find "$TMP/daily" -maxdepth 1 -type f -name '*.json' -print -quit)")"
-if [[ ! "$REPORT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]; then
-    echo "monitor: invalid report destination" >&2
+FILES=(ops/latest.json ops/runtime.json ops/llm-usage.json)
+shopt -s nullglob
+REPORTS=("$TMP"/daily/*.json)
+if (( ${#REPORTS[@]} == 0 )); then
+    echo "monitor: no daily reports produced" >&2
     exit 2
 fi
-FILES=(ops/latest.json ops/runtime.json ops/llm-usage.json "ops/daily/$REPORT")
+for report in "${REPORTS[@]}"; do
+    name="$(basename "$report")"
+    if [[ ! "$name" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]; then
+        echo "monitor: invalid report destination" >&2
+        exit 2
+    fi
+    FILES+=("ops/daily/$name")
+done
 for file in "${FILES[@]}"; do
     if [[ -L "$DEST/$file" ]]; then
         echo "monitor: refusing symlink destinations" >&2
@@ -70,5 +79,5 @@ if ! git -C "$DEST" diff --cached --quiet -- "${FILES[@]}"; then
     git -C "$DEST" -c core.hooksPath=/dev/null commit -m "ops: aggregate monitoring snapshot" -- "${FILES[@]}"
 fi
 # Rejected push leaves local commits intact. No force-push or auto-merge.
-git -C "$DEST" -c core.hooksPath=/dev/null push --no-follow-tags origin "HEAD:refs/heads/$BRANCH"
+GIT_TERMINAL_PROMPT=0 git -C "$DEST" -c core.hooksPath=/dev/null push --no-follow-tags origin "HEAD:refs/heads/$BRANCH"
 echo "monitor: aggregate snapshot published"

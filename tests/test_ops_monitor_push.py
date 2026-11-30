@@ -54,7 +54,7 @@ def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, dirty):
         '#!/bin/bash\n'
         'out="${@: -1}"\n'
         'mkdir -p "$out/daily"\n'
-        'for name in latest.json runtime.json llm-usage.json daily/2026-01-01.json; do\n'
+        'for name in latest.json runtime.json llm-usage.json daily/2026-01-01.json daily/2026-01-02.json; do\n'
         '  echo "{}" > "$out/$name"\n'
         'done\n'
     )
@@ -87,7 +87,7 @@ def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, dirty):
     else:
         assert git(dest, "rev-parse", "HEAD") != initial
         assert set(git(dest, "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines()) == {
-            "ops/latest.json", "ops/runtime.json", "ops/llm-usage.json", "ops/daily/2026-01-01.json"
+            "ops/latest.json", "ops/runtime.json", "ops/llm-usage.json", "ops/daily/2026-01-01.json", "ops/daily/2026-01-02.json"
         }
         assert git(dest, "status", "--porcelain") == ""
         assert any(" push " in line for line in recorded)

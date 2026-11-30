@@ -37,8 +37,12 @@ MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Raw HH runtime logs stay local. Only aggregate ops/*.json snapshots are tracked.
+# Raw logs and local reports stay local; aggregates are published in monitoring.
 /logs/
+/ops/daily/
+/ops/latest.json
+/ops/runtime.json
+/ops/llm-usage.json
 
 # Local scratch scripts, exports, and generated run artifacts.
 /tmp/

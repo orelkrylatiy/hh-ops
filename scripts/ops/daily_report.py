@@ -502,7 +502,7 @@ def main() -> int:
     root = args.root.resolve()
     tz = _timezone(args.timezone)
     target = _resolve_date(args.date, tz)
-    output_dir = (args.output_dir or root / "ops").resolve()
+    output_dir = (args.output_dir or root / "logs" / "ops").resolve()
     report = build_report(root, target, args.timezone)
     path = write_report(report, output_dir)
     try:

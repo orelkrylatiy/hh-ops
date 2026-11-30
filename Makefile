@@ -119,10 +119,10 @@ unschedule:
 	@echo "🗑️  Removing work-optimization cron jobs..."
 	@tmp=$(mktemp); \
 	crontab -l 2>/dev/null | awk ' \
-		$0 == "# work-optimization autonomous HH jobs" {in_main=1; next} \
-		$0 == "# work-optimization ops snapshots" {in_main=0; ops_left=2; next} \
-		in_main {next} \
-		ops_left > 0 {ops_left--; next} \
+		$0 == "# work-optimization autonomous HH jobs" || $0 == "# work-optimization ops snapshots" {next} \
+		/^# ops auto-publish disabled;/ {next} \
+		/\/scripts\/cron-job\.sh (boost|apply|reply|cleanup) / {next} \
+		/\/scripts\/ops\/daily_(report\.py|publish\.sh) / {next} \
 		{print} \
 	' > "$tmp" || true; \
 	crontab "$$tmp"; \
