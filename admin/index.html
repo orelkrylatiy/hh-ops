@@ -256,10 +256,7 @@
       <span>HH · Управление</span>
     </div>
     <div class="nav" id="nav">
-      <div class="nav-item active" data-page="home" onclick="goPage('home')">
-        <span class="icon">🏠</span><span>Главная</span>
-      </div>
-      <div class="nav-item" data-page="dashboard" onclick="goPage('dashboard')">
+      <div class="nav-item active" data-page="dashboard" onclick="goPage('dashboard')">
         <span class="icon">📊</span><span>Дашборд</span>
       </div>
       <div class="nav-item" data-page="negotiations" onclick="goPage('negotiations')">
@@ -327,7 +324,7 @@
       <div id="operations-list" style="display:flex;flex-direction:column;gap:6px;padding-left:22px"></div>
     </div>
     <div class="topbar animate__animated animate__slideInDown">
-      <h1 id="page-title">Главная</h1>
+      <h1 id="page-title">Дашборд</h1>
       <div id="topbar-actions"></div>
     </div>
     <div class="content animate__animated animate__fadeInUp" id="content">
@@ -390,7 +387,7 @@ let currentProfile = 'default';
 let availableProfiles = [];
 let accountSummaries = [];
 let viewScope = 'all';
-let currentPage = 'home';
+let currentPage = 'dashboard';
 let CONSTANTS = null;
 const RUN_CARD_DONE_KEY = 'hh-admin-run-card-done';
 
@@ -454,10 +451,8 @@ async function init() {
     }
   } catch(e) {}
 
-  // Восстанавливаем последнюю посещённую страницу
-  const savedPage = localStorage.getItem('lastPage');
-  const lastPage = !savedPage || savedPage === 'home' ? 'dashboard' : savedPage;
-  goPage(lastPage);
+  // Dashboard is the single entry page, independent of the last session.
+  goPage('dashboard');
 }
 
 function showSetupPage(status) {
@@ -843,7 +838,6 @@ document.addEventListener('click', function(e) {
 // Navigation
 // ---------------------------------------------------------------------------
 const PAGE_TITLES = {
-  home: 'Главная',
   dashboard: 'Дашборд',
   negotiations: 'Отклики',
   vacancies: 'Вакансии',
@@ -860,6 +854,7 @@ const PAGE_TITLES = {
 };
 
 function goPage(page) {
+  if (page === 'home') page = 'dashboard';
   currentPage = page;
   localStorage.setItem('lastPage', page);  // Сохраняем в localStorage
   document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
@@ -875,7 +870,7 @@ function goPage(page) {
   content.classList.add('animate__fadeInUp');
 
   if (page === 'logs') page = 'run';
-  const pages = { home, dashboard, negotiations, vacancies, skipped, employers, resumes, inbox, letter, 'letter-template': letterTemplate, 'apply-form': applyForm, run, config, automation: automationSettings };
+  const pages = { dashboard, negotiations, vacancies, skipped, employers, resumes, inbox, letter, 'letter-template': letterTemplate, 'apply-form': applyForm, run, config, automation: automationSettings };
   if (pages[page]) pages[page]();
 }
 
@@ -1090,31 +1085,6 @@ document.addEventListener('click', function(e) {
 // Pages
 // ---------------------------------------------------------------------------
 
-function home() {
-  const c = document.getElementById('content');
-  document.getElementById('topbar-actions').innerHTML = '';
-  c.innerHTML = `
-    <div class="home-wrap">
-      <div class="home-hero">
-        <h2>Добро пожаловать в HH Admin Panel</h2>
-        <p>Здесь можно управлять откликами, фильтрами, сообщениями и запуском автоматических задач в одном месте.</p>
-        <div class="home-note">Действия можно отмечать выполненными на странице «Запуск задач».</div>
-        <div class="home-actions">
-          <button class="btn btn-primary" onclick="goPage('run')">▶ Перейти к запуску задач</button>
-          <button class="btn btn-secondary" onclick="goPage('dashboard')">📊 Открыть дашборд</button>
-        </div>
-      </div>
-      <div class="home-steps">
-        <ol>
-          <li><strong>Проверьте профиль</strong> в левом нижнем меню.</li>
-          <li><strong>Настройте параметры</strong> во вкладках «Форма отклика» и «Настройки».</li>
-          <li><strong>Запускайте операции</strong> на странице «Запуск задач» и отмечайте карточки как выполненные.</li>
-        </ol>
-      </div>
-    </div>
-  `;
-}
-
 // DASHBOARD
 function formatSalary(row) {
   if (!row.salary_from && !row.salary_to) return '<span style="color:var(--text2)">—</span>';
@@ -1140,33 +1110,67 @@ function timeAgo(dt) {
   return Math.floor(diff/86400) + ' д. назад';
 }
 
-let dashboardDays = 90;
+let dashboardDays = 30;
+let dashboardRequest = 0;
+let negotiationRequest = 0;
 
 // Minimal responsive SVG chart: source values come only from SQLite,
 // never from fabricated or cached browser sample data.
 function dailyTrendChart(days) {
   if (!Array.isArray(days) || !days.length) return '<p class="admin-empty">Нет данных за период</p>';
-  const w = 800, h = 202, left = 38, right = 14, top = 15, bottom = 31;
-  const xStep = (w - left - right) / Math.max(1, days.length - 1);
+  const w = 800, h = 170, left = 38, right = 18, top = 14, bottom = 25;
   const max = Math.max(1, ...days.map(item => Number(item.cnt) || 0));
-  const y = value => top + (h - top - bottom) * (1 - (Number(value) || 0) / max);
-  const points = days.map((item, i) => [left + i * xStep, y(item.cnt)]);
-  const pointList = points.map(([x, yy]) => x.toFixed(1) + ',' + yy.toFixed(1)).join(' ');
-  const area = left + ',' + (h-bottom) + ' ' + pointList + ' ' + points[points.length-1][0].toFixed(1) + ',' + (h-bottom);
-  const ticks = [0, 1, 2, 3].map(i => {
-    const count = Math.round(max * i / 3);
-    const yy = y(count);
-    return '<line x1="' + left + '" y1="' + yy + '" x2="' + (w-right) + '" y2="' + yy + '" stroke="currentColor" stroke-opacity=".10" />' +
-           '<text x="' + (left-7) + '" y="' + (yy+4) + '" fill="currentColor" fill-opacity=".65" font-size="11" text-anchor="end">' + count + '</text>';
+  const step = (w-left-right) / days.length;
+  const usable = h-top-bottom;
+  const series = [['response','#64748b'], ['invitation','#34d399'], ['interview','#60a5fa'], ['hired','#a7f3d0'], ['discard','#fb7185'], ['other','#b0a5d5']];
+  const grid = [0,.5,1].map(f => {
+    const y = h-bottom-usable*f;
+    return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke="currentColor" opacity=".14"/><text x="'+(left-6)+'" y="'+(y+4)+'" text-anchor="end" fill="currentColor" font-size="10">'+Math.round(max*f)+'</text>';
   }).join('');
-  const labelEvery = Math.max(1, Math.ceil(days.length / 8));
-  const labels = days.map((item, i) => i % labelEvery === 0 || i === days.length-1
-    ? '<text x="' + points[i][0] + '" y="' + (h-6) + '" fill="currentColor" fill-opacity=".7" font-size="11" text-anchor="middle">' + escapeHtml(String(item.day || '').slice(5)) + '</text>' : '').join('');
-  const dots = days.map((item, i) => '<circle cx="' + points[i][0] + '" cy="' + points[i][1] + '" r="3" fill="#f97360"><title>' + escapeHtml(String(item.day || '')) + ': ' + (Number(item.cnt) || 0) + '</title></circle>').join('');
-  return '<svg class="admin-trend-chart" viewBox="0 0 800 202" role="img" aria-label="Отклики по дням, источник: локальная база SQLite">' +
-    '<polygon points="' + area + '" fill="#f97360" fill-opacity=".10" />' + ticks +
-    '<polyline points="' + pointList + '" fill="none" stroke="#f97360" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />' +
-    dots + labels + '</svg>';
+  const every = Math.max(1, Math.ceil(days.length/7));
+  const bars = days.map((item,i) => {
+    let y = h-bottom;
+    const rects = series.map(([key,color]) => {
+      const height = Math.max(0, Number(item.states?.[key]) || 0) / max * usable;
+      y -= height;
+      return '<rect x="'+(left+i*step+step*.12)+'" y="'+y+'" width="'+(step*.76)+'" height="'+height+'" fill="'+color+'"/>';
+    }).join('');
+    const label = i%every===0 ? '<text x="'+(left+(i+.5)*step)+'" y="'+(h-5)+'" text-anchor="middle" fill="currentColor" font-size="10">'+escapeHtml(String(item.day).slice(5))+'</text>' : '';
+    return '<g><title>'+escapeHtml(String(item.day))+' · всего '+Number(item.cnt||0)+'</title>'+rects+label+'</g>';
+  }).join('');
+  return '<svg class="admin-trend-chart" viewBox="0 0 800 170" role="img" aria-label="Отклики по дате создания и текущему статусу">'+grid+bars+'</svg>';
+}
+
+function metricNumber(value) {
+  return value == null ? '—' : Number(value).toLocaleString('ru-RU');
+}
+
+function metricPercent(value) {
+  return value == null ? '—' : metricNumber(value)+'%';
+}
+
+function statusMetrics(summary) {
+  const x = summary || {}, st = x.states || {};
+  return [
+    ['Все отклики', x.total, '', ''],
+    ['Ожидают ответа', st.response, 'yellow', 'response'],
+    ['Приглашения', st.invitation, 'green', 'invitation'],
+    ['Собеседования', st.interview, 'blue', 'interview'],
+    ['Приняты', st.hired, 'green', 'hired'],
+    ['Отказы', st.discard, 'red', 'discard'],
+    ['Другие', st.other, '', 'other'],
+  ];
+}
+
+function metricCards(summary, clickable=false) {
+  return statusMetrics(summary).map(([label,value,color,state]) => {
+    const inside = '<div class="card-label">'+label+'</div><div class="card-value '+color+'">'+metricNumber(value)+'</div>';
+    return clickable ? '<button class="card metric-button" data-state="'+state+'" type="button">'+inside+'</button>' : '<div class="card">'+inside+'</div>';
+  }).join('');
+}
+
+function statusLegend() {
+  return '<div class="chart-legend"><span style="--series:#64748b">Ожидают</span><span style="--series:#34d399">Приглашения</span><span style="--series:#60a5fa">Собеседования</span><span style="--series:#a7f3d0">Приняты</span><span style="--series:#fb7185">Отказы</span><span style="--series:#b0a5d5">Другие</span></div>';
 }
 
 async function refreshLiveSummary() {
@@ -1216,156 +1220,74 @@ function snapshotLabel(value) {
 
 async function dashboard() {
   const c = document.getElementById('content');
-  c.innerHTML = '<div style="color:var(--text2)">Загрузка локальных снимков…</div>';
+  const request = ++dashboardRequest;
+  c.innerHTML = '<div class="admin-muted">Загрузка локальных снимков…</div>';
   document.getElementById('topbar-actions').innerHTML =
-    `<select id="dashboard-days" aria-label="Период статистики" onchange="dashboardDays=Number(this.value);dashboard()"><option value="14">14 дней</option><option value="30">30 дней</option><option value="90">90 дней</option></select> <button class="btn btn-secondary" onclick="dashboard()">🔄 Обновить</button>`;
+    '<select id="dashboard-days" aria-label="Период статистики" onchange="dashboardDays=Number(this.value);dashboard()">'+[7,14,30,90].map(d=>'<option value="'+d+'" '+(dashboardDays===d?'selected':'')+'>'+d+' дней</option>').join('')+'</select> <button class="btn btn-secondary" onclick="dashboard()">Обновить</button>';
   try {
     const d = await api(CONSTANTS.endpoints.stats + "?days=" + dashboardDays);
-    const t = d.totals || {};
+    if (request!==dashboardRequest || currentPage!=='dashboard') return;
+    const t = d.totals || {}, period=d.period || {}, changes=d.observed_changes || {};
     const scopeColumn = isAllAccounts() ? '<th>Аккаунт</th>' : '';
     const scopeColspan = isAllAccounts() ? 5 : 4;
-    // Канонические статусы HH: response, invitation, discard, interview, hired
-    const stateColors = { invitation: 'green', discard: 'red', response: 'yellow', interview: 'blue', hired: 'green' };
-    const stateLabels = { invitation: 'Приглашения', response: 'Отклики', interview: 'Собеседования', discard: 'Отказы', hired: 'Принят' };
-    const stateMap = Object.fromEntries((d.negotiations_by_state || []).map(s => [s.state, s.cnt]));
-    const stateCards = Object.entries(stateLabels).map(([state, label]) =>
-      `<div class="card"><div class="card-label">${label}</div><div class="card-value ${stateColors[state] || ''}">${Number(stateMap[state]) || 0}</div></div>`
-    ).join('');
-
-    const days = Array.isArray(d.daily_applications) ? d.daily_applications : [];
-    const maxDay = Math.max(1, ...days.map(x => Number(x?.cnt) || 0));
-    const dayCols = days.map(day => {
-      const count = Number(day?.cnt) || 0;
-      const height = Math.round((count / maxDay) * 64) + 4;
-      const rawDay = typeof day?.day === 'string' ? day.day : '';
-      return `<div class="day-col"><div style="font-size:10px;color:var(--text2);margin-bottom:2px">${count}</div><div class="day-bar" style="height:${height}px"></div><div class="day-label">${escapeHtml(rawDay.slice(5) || '—')}</div></div>`;
-    }).join('') || '<div style="color:var(--text2);font-size:13px;padding:20px">Нет данных</div>';
-
-    const maxSkip = Math.max(1, ...(d.skip_reasons || []).map(x => Number(x.cnt) || 0));
-    const skipBars = (d.skip_reasons || []).map(reason => {
-      const count = Number(reason.cnt) || 0;
-      const percent = Math.round((count / maxSkip) * 100);
-      const rawLabel = String(reason.reason || 'Неизвестно');
-      const label = escapeHtml(skipReasonLabel(rawLabel));
-      return `<div class="bar-row"><div class="bar-label" title="${escapeHtml(rawLabel)}">${label}</div><div class="bar-track"><div class="bar-fill" style="width:${percent}%"></div></div><div class="bar-count">${count}</div></div>`;
+    const accountMeta = new Map(accountSummaries.map(item => [item.profile,item]));
+    const accountRows = (d.profile_totals || []).map(account => {
+      const p=account.period || {}, st=p.states || {};
+      const auth=({ok:'Активен',expired:'Истек',no_token:'Нет токена',no_config:'Нет авторизации'}[(accountMeta.get(account.profile)?.token || {}).status] || 'Не проверен');
+      return '<tr><td><strong>'+escapeHtml(account.profile)+'</strong></td><td>'+auth+'</td><td>'+metricNumber(p.total)+'</td><td>'+metricNumber(st.invitation)+'</td><td>'+metricNumber(st.interview)+'</td><td>'+metricNumber(st.hired)+'</td><td>'+metricNumber(st.discard)+'</td><td>'+metricPercent(p.progress_rate)+'</td><td>'+metricPercent(p.rejection_rate)+'</td><td>'+escapeHtml(account.last_negotiation_at ? timeAgo(account.last_negotiation_at) : '—')+'</td></tr>';
     }).join('');
-
-    const recentRows = (d.recent_negotiations || []).map(n => `<tr>
-      ${accountCell(n)}<td>${stateHtml(n.state)}</td><td>${linkHtml(n.vacancy_url, n.vacancy_name)}</td>
-      <td>${escapeHtml(n.employer_name || '—')}</td><td style="color:var(--text2)">${escapeHtml(timeAgo(n.created_at))}</td>
-    </tr>`).join('') || `<tr class="empty-row"><td colspan="${scopeColspan}">В снимке нет откликов</td></tr>`;
-
-    const resumeRows = (d.resume_views || []).map(resume => `<tr>
-      ${accountCell(resume)}<td>${linkHtml(resume.alternate_url || resume.url, resume.title)}</td>
-      <td>${Number(resume.applications_count) || 0}</td>
-      <td>${Number(resume.total_views) || 0}</td><td style="color:${Number(resume.new_views) > 0 ? 'var(--green)' : 'var(--text2)'}">${Number(resume.new_views) || 0}</td>
-    </tr>`).join('') || `<tr class="empty-row"><td colspan="${isAllAccounts() ? 4 : 3}">В снимке нет резюме</td></tr>`;
-
-    const automationProfiles = new Set(['0056', '0555', '1206', '1558', '5457', '8755']);
-    const accountMeta = new Map(accountSummaries.map(item => [item.profile, item]));
-    const accountRows = (d.profile_totals || []).map(account => `<tr>
-      <td><strong>${escapeHtml(account.profile)}</strong><br><small>${automationProfiles.has(account.profile) ? 'В автоцикле' : 'Выключен из автоцикла'}</small></td>
-      <td>${({ok:'Активен', expired:'Токен истёк', no_token:'Нет токена', no_config:'Нет авторизации'}[(accountMeta.get(account.profile)?.token || {}).status] || 'Проверьте авторизацию')}</td>
-      <td>${Number(account.negotiations) || 0}</td>
-      <td>${Number((account.states || {}).invitation) || 0}</td>
-      <td>${Number((account.states || {}).interview) || 0}</td>
-      <td>${Number((account.states || {}).discard) || 0}</td>
-      <td>${Number(account.progress_rate) || 0}%</td>
-      <td>${Number(account.resumes) || 0}</td>
-      <td>${escapeHtml(account.last_negotiation_at ? new Date(account.last_negotiation_at).toLocaleDateString('ru-RU') : '—')}</td>
-    </tr>`).join('');
-    const unavailable = (d.unavailable_profiles || []).map(item => `${escapeHtml(item.profile)} (${escapeHtml(item.reason)})`).join(', ');
-
-    c.innerHTML = `
-      <div class="section" style="padding:16px;margin-bottom:16px">
-        <div class="section-title">${isAllAccounts() ? 'Все аккаунты' : `Аккаунт: ${escapeHtml(currentProfile)}`}</div>
-        <div style="font-size:12px;color:var(--text2)">Показаны ${d.profiles.length} аккаунтов · ${Number(t.negotiations) || 0} записей переписок · ${Number(t.resumes) || 0} резюме в локальных снимках. Снимки: ${escapeHtml(snapshotLabel(d.snapshot_updated_at))}. Это история локальной базы; свежесть HH проверяется отдельно.${unavailable ? ` Недоступны: ${unavailable}.` : ''}</div>
-      </div>
-      <div class="section"><div class="section-title">Обзор</div><div class="cards">
-        <div class="card"><div class="card-label">Переписки и отклики</div><div class="card-value">${Number(t.negotiations) || 0}</div></div>
-        <div class="card"><div class="card-label">Вакансий в базе</div><div class="card-value blue">${Number(t.vacancies) || 0}</div></div>
-        <div class="card"><div class="card-label">Работодателей</div><div class="card-value blue">${Number(t.employers) || 0}</div></div>
-        <div class="card"><div class="card-label">Пропущено</div><div class="card-value">${Number(t.skipped) || 0}</div></div>${stateCards}
-      </div></div>
-      <div class="section"><div class="section-title">Аккаунты · состояние, отклики и резюме</div><div class="table-wrap"><table><thead><tr><th>Профиль</th><th>HH</th><th>Переписки</th><th>Приглашения</th><th>Интервью</th><th>Отказы</th><th>Продвижение</th><th>Резюме</th><th>Последний отклик</th></tr></thead><tbody>${accountRows || '<tr class="empty-row"><td colspan="9">Нет готовых аккаунтов</td></tr>'}</tbody></table></div><div class="admin-muted" style="padding:12px 16px">Переписки и отклики — локальная история. Число аккаунтов в автоматизации: ${automationProfiles.size} из ${d.profiles.length}; остальные показаны, но не запускаются по расписанию.</div><div style="padding:0 16px 16px"><button class="btn btn-secondary" onclick="refreshAllLiveSummaries()">Проверить все аккаунты прямо в HH</button><div id="hh-live-summary" class="admin-live-summary" aria-live="polite" style="margin-top:12px">Ещё не проверяли</div></div></div>
-      <div class="dashboard-grid-two"><div class="section"><div class="section-title">Динамика откликов за ${dashboardDays} дней</div><div class="admin-trend-wrap">${dailyTrendChart(days)}</div><div class="admin-muted" style="margin:6px 16px 14px">Количество записей переговоров по дате создания в SQLite (UTC), не счётчик действий в реальном времени.</div></div>
-        <div class="section"><div class="section-title">Причины пропуска</div><div class="table-wrap" style="padding:16px">${skipBars || '<div style="color:var(--text2);font-size:13px">Нет данных</div>'}</div></div></div>
-      <div class="dashboard-grid-main"><div class="section"><div class="section-title">Последние записи переписок <span class="badge">${(d.recent_negotiations || []).length}</span></div><div class="table-wrap"><table><thead><tr>${scopeColumn}<th>Статус</th><th>Вакансия</th><th>Работодатель</th><th>Создан</th></tr></thead><tbody>${recentRows}</tbody></table></div><div class="admin-muted" style="padding:12px 16px">Показываются последние 5 записей. Вся история и фильтры — в разделе «Отклики».</div></div>
-        <div class="section"><div class="section-title">Все резюме <span class="badge">${(d.resume_views || []).length}</span></div><div class="table-wrap"><table><thead><tr>${scopeColumn}<th>Резюме</th><th>Откликов</th><th>Просмотры</th><th>Новые</th></tr></thead><tbody>${resumeRows}</tbody></table></div><div class="admin-muted" style="padding:12px 16px">Число откликов считается из локальной истории по каждому резюме.</div></div></div>`;
-    const selector = document.getElementById('dashboard-days');
-    if (selector) selector.value = String(dashboardDays);
+    const recent = (d.recent_negotiations || []).map(n=>'<tr>'+accountCell(n)+'<td>'+stateHtml(n.state)+'</td><td>'+linkHtml(n.vacancy_url,n.vacancy_name||n.id)+'</td><td>'+escapeHtml(n.employer_name||'—')+'</td><td>'+escapeHtml(timeAgo(n.created_at))+'</td></tr>').join('');
+    const resumes = (d.resume_views || []).map(n=>'<tr>'+accountCell(n)+'<td>'+linkHtml(n.alternate_url||n.url,n.title)+'</td><td>'+metricNumber(n.applications_count)+'</td><td>'+metricNumber(n.total_views)+'</td><td>'+metricNumber(n.new_views)+'</td></tr>').join('');
+    const skipRows=(d.skip_reasons||[]).map(x=>'<tr><td>'+escapeHtml(skipReasonLabel(String(x.reason||'Неизвестно')))+'</td><td>'+metricNumber(x.cnt)+'</td></tr>').join('');
+    const unavailable=(d.unavailable_profiles||[]).map(x=>escapeHtml(x.profile)+' ('+escapeHtml(x.reason)+')').join(', ');
+    const observed=changes.states;
+    c.innerHTML =
+      '<div class="dashboard-meta"><span>'+escapeHtml(isAllAccounts()?'Все аккаунты':currentProfile)+' · '+d.profiles.length+' снимков · '+escapeHtml(snapshotLabel(d.snapshot_updated_at))+'</span><span>'+escapeHtml(period.from||'')+' — '+escapeHtml(period.to||'')+' UTC</span></div>'+
+      (unavailable?'<p class="admin-error">Недоступны: '+unavailable+'</p>':'')+
+      '<div class="cards compact-metrics">'+metricCards(period,true)+'</div>'+
+      '<div class="dashboard-grid-two compact-overview"><section class="panel"><div class="section-title">Динамика откликов</div><div class="admin-trend-wrap">'+dailyTrendChart(period.daily||[])+'</div>'+statusLegend()+'<p class="admin-muted">Дата создания отклика, цвет — текущий статус в SQLite.</p></section>'+
+      '<section class="panel"><div class="section-title">Конверсия и изменения</div><div class="conversion-grid"><div><small>Продвижение</small><strong class="metric-green">'+metricPercent(period.progress_rate)+'</strong></div><div><small>Доля отказов</small><strong class="metric-red">'+metricPercent(period.rejection_rate)+'</strong></div><div><small>Наблюдаемые приглашения</small><strong>'+metricNumber(observed?.invitation)+'</strong></div><div><small>Наблюдаемые отказы</small><strong>'+metricNumber(observed?.discard)+'</strong></div></div><p class="admin-muted">Продвижение = приглашение, интервью или принятие / все отклики периода. Изменения статусов фиксируются при синхронизации, не задним числом. Доступно по '+(changes.profiles_available||0)+' из '+(changes.profiles_total||0)+' аккаунтов.</p></section></div>'+
+      '<section class="section"><div class="section-title">Аккаунты · выбранный период</div><div class="table-wrap dense-table"><table><thead><tr><th>Аккаунт</th><th>Авторизация</th><th>Всего</th><th>Приглаш.</th><th>Интервью</th><th>Принят</th><th>Отказы</th><th>Продвижение</th><th>Доля отказов</th><th>Обновление</th></tr></thead><tbody>'+(accountRows||'<tr class="empty-row"><td colspan="10">Нет данных</td></tr>')+'</tbody></table></div></section>'+
+      '<section class="section"><div class="section-title">Последние отклики <button class="btn btn-secondary section-action" onclick="goPage(\'negotiations\')">Вся история →</button></div><div class="table-wrap dense-table"><table><thead><tr>'+scopeColumn+'<th>Статус</th><th>Вакансия</th><th>Работодатель</th><th>Создан</th></tr></thead><tbody>'+(recent||'<tr class="empty-row"><td colspan="'+scopeColspan+'">Нет данных</td></tr>')+'</tbody></table></div></section>'+
+      '<div class="dashboard-grid-two"><section class="section"><div class="section-title">Локальная база · за всё время</div><div class="summary-line">Вакансии: '+metricNumber(t.vacancies)+' · Пропущено: '+metricNumber(t.skipped)+' · Работодатели: '+metricNumber(t.employers)+'</div><div class="table-wrap"><table><thead><tr><th>Причины пропуска</th><th>Кол-во</th></tr></thead><tbody>'+(skipRows||'<tr><td colspan="2">Нет данных</td></tr>')+'</tbody></table></div></section><section class="section"><div class="section-title">Резюме · за всё время</div><div class="table-wrap"><table><thead><tr>'+scopeColumn+'<th>Резюме</th><th>Отклики</th><th>Просмотры</th><th>Новые</th></tr></thead><tbody>'+(resumes||'<tr><td colspan="'+(isAllAccounts()?5:4)+'">Нет данных</td></tr>')+'</tbody></table></div></section></div>'+
+      '<details class="panel"><summary>Проверка актуальных данных HH</summary><button class="btn btn-secondary" onclick="'+(isAllAccounts()?'refreshAllLiveSummaries()':'refreshLiveSummary()')+'">Проверить HH API</button><div id="hh-live-summary" class="admin-live-summary" aria-live="polite">Ещё не проверяли</div></details>';
+    c.querySelectorAll('.metric-button').forEach(button=>button.addEventListener('click',()=>{
+      window._negState=button.dataset.state;
+      negDays=dashboardDays; negPage=0; negSearch=''; goPage('negotiations');
+    }));
   } catch(e) {
-    c.innerHTML = `<div style="color:var(--red);padding:20px">Ошибка дашборда: ${escapeHtml(e.message)}</div>`;
+    if(request===dashboardRequest && currentPage==='dashboard') c.innerHTML='<div class="admin-error">Ошибка дашборда: '+escapeHtml(e.message)+'</div>';
   }
 }
 
 // NEGOTIATIONS
-let negPage = 0;
+let negPage=0, negDays=30, negLimit=100, negSearch='';
+function negotiationFilters(state) {
+  const options = [['','Все статусы'],['response','Ожидают ответа'],['invitation','Приглашения'],['interview','Собеседования'],['hired','Приняты'],['discard','Отказы'],['other','Другие']];
+  return '<div class="filters negotiation-filters"><input id="neg-search" placeholder="Вакансия или компания" maxlength="200" value="'+escapeHtml(negSearch)+'" onkeydown="if(event.key===\'Enter\'){negSearch=this.value;negPage=0;negotiations()}"/><button class="btn btn-secondary" onclick="negSearch=document.getElementById(\'neg-search\').value;negPage=0;negotiations()">Найти</button><select id="state-filter" aria-label="Статус" onchange="negPage=0;negotiations(this.value)">'+options.map(([v,label])=>'<option value="'+v+'" '+(v===state?'selected':'')+'>'+label+'</option>').join('')+'</select><select aria-label="Период" onchange="negDays=Number(this.value);negPage=0;negotiations()">'+[7,14,30,90,0].map(d=>'<option value="'+d+'" '+(d===negDays?'selected':'')+'>'+(d?d+' дней':'Всё время')+'</option>').join('')+'</select><select aria-label="Строк на странице" onchange="negLimit=Number(this.value);negPage=0;negotiations()">'+[50,100,200].map(n=>'<option value="'+n+'" '+(n===negLimit?'selected':'')+'>'+n+' строк</option>').join('')+'</select></div>';
+}
 async function negotiations(state_filter) {
-  const c = document.getElementById('content');
-  const curState = state_filter !== undefined ? state_filter : (window._negState || '');
-  window._negState = curState;
-
-  c.innerHTML = `
-    <div class="filters">
-      <select id="state-filter" onchange="window._negState=this.value;negPage=0;negotiations(this.value)">
-        <option value="">Все статусы</option>
-        <option value="response">Отклик</option>
-        <option value="invitation">Приглашение</option>
-        <option value="interview">Собеседование</option>
-        <option value="discard">Отказ</option>
-        <option value="hired">Принят</option>
-      </select>
-    </div>
-    <div style="color:var(--text2)">Загрузка...</div>`;
-
-  document.getElementById('state-filter').value = curState;
-
+  const c=document.getElementById('content');
+  const request=++negotiationRequest;
+  const state=state_filter!==undefined?state_filter:(window._negState||'');
+  window._negState=state;
+  c.innerHTML=negotiationFilters(state)+'<div class="admin-muted">Загрузка…</div>';
   try {
-    const stateQ = curState ? `&state=${encodeURIComponent(curState)}` : '';
-    const r = await api(`${CONSTANTS.endpoints.negotiations}?limit=50&offset=${negPage * 50}${stateQ}`);
-    const accountHeader = isAllAccounts() ? '<th>Account</th>' : '';
-    const colspan = isAllAccounts() ? 6 : 5;
-    let rows = '';
-    if (r.items.length) {
-      r.items.forEach(n => {
-        const sal = formatSalary(n);
-        rows += `<tr>
-          ${accountCell(n)}<td>${stateHtml(n.state)}</td>
-          <td style="max-width:260px">${linkHtml(n.vacancy_url, n.vacancy_name || n.id)}</td>
-          <td>${escapeHtml(n.employer_name || '—')}</td>
-          <td>${sal}</td>
-          <td style="color:var(--text2)">${escapeHtml(timeAgo(n.created_at))}</td>
-        </tr>`;
-      });
-    } else {
-      rows = `<tr class="empty-row"><td colspan="${colspan}">No applications</td></tr>`;
-    }
-
-    c.innerHTML = `
-      <div class="filters">
-        <select id="state-filter" onchange="window._negState=this.value;negPage=0;negotiations(this.value)">
-          <option value="">Все статусы</option>
-          <option value="response">Отклик</option>
-          <option value="invitation">Приглашение</option>
-          <option value="interview">Собеседование</option>
-          <option value="discard">Отказ</option>
-          <option value="hired">Принят</option>
-        </select>
-        <span style="color:var(--text2);font-size:13px">Всего: ${r.total}</span>
-      </div>
-      <div class="table-wrap">
-        <table><thead><tr>${accountHeader}<th>Статус</th><th>Вакансия</th><th>Работодатель</th><th>Зарплата</th><th>Время</th></tr></thead>
-        <tbody>${rows}</tbody></table>
-      </div>
-      <div class="pagination">
-        <button class="btn btn-secondary" onclick="negPage=Math.max(0,negPage-1);negotiations()" ${negPage===0?'disabled':''}>← Назад</button>
-        <span>Страница ${negPage+1}</span>
-        <button class="btn btn-secondary" onclick="negPage++;negotiations()" ${r.items.length<50?'disabled':''}>Вперёд →</button>
-      </div>`;
-    document.getElementById('state-filter').value = curState;
+    const params=new URLSearchParams({limit:String(negLimit),offset:String(negPage*negLimit)});
+    if(state) params.set('state',state);
+    if(negDays) params.set('days',String(negDays));
+    if(negSearch) params.set('search',negSearch);
+    const r=await api(CONSTANTS.endpoints.negotiations+'?'+params);
+    if(request!==negotiationRequest || currentPage!=='negotiations') return;
+    if(negPage>0 && negPage*negLimit>=r.total){negPage=Math.max(0,Math.ceil(r.total/negLimit)-1);return negotiations();}
+    const accountHeader=isAllAccounts()?'<th>Аккаунт</th>':'';
+    const rows=r.items.map(n=>'<tr>'+accountCell(n)+'<td>'+stateHtml(n.state)+'</td><td>'+linkHtml(n.vacancy_url,n.vacancy_name||n.id)+'</td><td>'+escapeHtml(n.employer_name||'—')+'</td><td>'+formatSalary(n)+'</td><td>'+escapeHtml(n.created_at?String(n.created_at).slice(0,16).replace('T',' '):'—')+'</td></tr>').join('');
+    c.innerHTML=negotiationFilters(state)+'<div class="cards compact-metrics">'+metricCards(r.summary,true)+'</div><div class="summary-line">Найдено: '+metricNumber(r.total)+' · Продвижение: '+metricPercent(r.summary?.progress_rate)+' · Доля отказов: '+metricPercent(r.summary?.rejection_rate)+' · Локальные снимки</div>'+
+      ((r.unavailable_profiles||[]).length?'<p class="admin-error">Некоторые аккаунты недоступны: '+r.unavailable_profiles.map(x=>escapeHtml(x.profile)).join(', ')+'</p>':'')+
+      '<div class="table-wrap dense-table negotiations-table"><table><thead><tr>'+accountHeader+'<th>Статус</th><th>Вакансия</th><th>Работодатель</th><th>Зарплата</th><th>Создан</th></tr></thead><tbody>'+(rows||'<tr class="empty-row"><td colspan="'+(isAllAccounts()?6:5)+'">Нет откликов</td></tr>')+'</tbody></table></div><div class="pagination"><button class="btn btn-secondary" onclick="negPage--;negotiations()" '+(negPage===0?'disabled':'')+'>← Назад</button><span>Страница '+(negPage+1)+' из '+Math.max(1,Math.ceil(r.total/negLimit))+'</span><button class="btn btn-secondary" onclick="negPage++;negotiations()" '+((negPage+1)*negLimit>=r.total?'disabled':'')+'>Вперед →</button></div>';
+    c.querySelectorAll('.metric-button').forEach(button=>button.addEventListener('click',()=>{negPage=0;negotiations(button.dataset.state);}));
   } catch(e) {
-    c.innerHTML = `<div style="color:var(--red)">Ошибка: ${escapeHtml(e.message)}</div>`;
+    if(request===negotiationRequest && currentPage==='negotiations') c.innerHTML=negotiationFilters(state)+'<div class="admin-error">Ошибка: '+escapeHtml(e.message)+'</div>';
   }
 }
 

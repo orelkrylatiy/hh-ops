@@ -277,3 +277,11 @@ def test_sqlite_dashboard_is_read_only_and_does_not_update_freshness(
     assert second.status_code == 200
     assert first.json()["source"] == "local_sqlite"
     assert db.stat().st_mtime_ns == previous_modified
+
+
+def test_dashboard_is_the_only_entry_page() -> None:
+    source = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+    assert 'data-page="home"' not in source
+    assert 'let currentPage = \'dashboard\'' in source
+    assert "metricCards(period,true)" in source
+    assert "negotiations-table" in source

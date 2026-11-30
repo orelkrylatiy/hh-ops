@@ -2,7 +2,6 @@
   'use strict';
 
   const PAGE_SUBTITLES = {
-    home: 'Стартовая точка и быстрые действия',
     dashboard: 'Воронка, снимки и состояние аккаунта',
     negotiations: 'История откликов и текущие статусы',
     vacancies: 'Вакансии, сохранённые в локальной базе',
@@ -19,7 +18,7 @@
   };
 
   const NAV_SECTIONS = [
-    ['home', 'Обзор'],
+    ['dashboard', 'Обзор'],
     ['negotiations', 'Данные'],
     ['apply-form', 'Автоматизация'],
     ['config', 'Система'],
@@ -36,7 +35,7 @@
 
   function currentPageName() {
     const active = document.querySelector('.nav-item.active[data-page]');
-    return active?.dataset.page || 'home';
+    return active?.dataset.page || 'dashboard';
   }
 
   function scheduleEnhance() {
