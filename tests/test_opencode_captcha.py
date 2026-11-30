@@ -71,37 +71,16 @@ def test_kimi_api_failure_falls_back_to_opencode(monkeypatch) -> None:
     assert opencode.run_opencode("Reply.") == "OpenCode answer"
 
 
-def test_opencode_captcha_preserves_cyrillic_phrase(tmp_path, monkeypatch) -> None:
+def test_opencode_captcha_requires_manual_verification(tmp_path, monkeypatch) -> None:
     image_path = tmp_path / "captcha.png"
     metadata_path = tmp_path / "CURRENT.json"
-    metadata_path.write_text(
-        json.dumps({"image": str(image_path)}),
-        encoding="utf-8",
-    )
+    metadata_path.write_text(json.dumps({"image": str(image_path)}), encoding="utf-8")
     monkeypatch.setattr(
-        opencode,
-        "run_opencode",
-        lambda *args, **kwargs: "Текст на изображении: «автов ожидание»",
+        opencode, "run_opencode",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("provider must not run")),
     )
 
-    assert opencode.solve_captcha_with_opencode(metadata_path) == "автов ожидание"
-
-
-def test_opencode_captcha_uses_61_sol(tmp_path, monkeypatch) -> None:
-    image_path = tmp_path / "captcha.png"
-    metadata_path = tmp_path / "CURRENT.json"
-    metadata_path.write_text(
-        json.dumps({"image": str(image_path)}),
-        encoding="utf-8",
-    )
-
-    def fake_run(*args, **kwargs):
-        assert kwargs["models"] == (opencode.OPENCODE_CAPTCHA_MODEL,)
-        return "изъянов налущив"
-
-    monkeypatch.setattr(opencode, "run_opencode", fake_run)
-
-    assert opencode.solve_captcha_with_opencode(metadata_path) == "изъянов налущив"
+    assert opencode.solve_captcha_with_opencode(metadata_path) == ""
 
 
 def test_opencode_captcha_does_not_retry_same_model_on_timeout(tmp_path, monkeypatch) -> None:
@@ -113,7 +92,7 @@ def test_opencode_captcha_does_not_retry_same_model_on_timeout(tmp_path, monkeyp
         raise TimeoutError('probe timeout')
     monkeypatch.setattr(opencode, 'run_opencode', fail)
     assert opencode.solve_captcha_with_opencode(metadata) == ''
-    assert calls == [(opencode.OPENCODE_CAPTCHA_MODEL,)]
+    assert calls == []
 
 
 def test_opencode_captcha_rejects_refusal_without_switching_model(tmp_path, monkeypatch) -> None:
@@ -125,4 +104,4 @@ def test_opencode_captcha_rejects_refusal_without_switching_model(tmp_path, monk
         return "Sorry, I can't help solve CAPTCHAs."
     monkeypatch.setattr(opencode, 'run_opencode', refusal)
     assert opencode.solve_captcha_with_opencode(metadata) == ''
-    assert calls == [(opencode.OPENCODE_CAPTCHA_MODEL,)]
+    assert calls == []

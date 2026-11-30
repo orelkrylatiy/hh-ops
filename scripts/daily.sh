@@ -242,7 +242,7 @@ if [[ "$REPLY_ONLY" == false ]]; then
             --pages "$APPLY_PAGES" \
             --per-page "$APPLY_PER_PAGE"
     else
-        run_stage apply "$SCRIPT_DIR/apply.sh" "$MODE_FLAG" \
+        run_stage apply bash "$SCRIPT_DIR/apply.sh" "$MODE_FLAG" \
             --search "$SEARCH_QUERY" \
             --limit "$APPLY_LIMIT" \
             --pages "$APPLY_PAGES" \
@@ -256,7 +256,7 @@ if [[ "$APPLY_ONLY" == false ]]; then
         run_stage reply bash "$SCRIPT_DIR/all-profiles.sh" reply "$MODE_FLAG" \
             --chats "$REPLY_CHATS"
     else
-        run_stage reply "$SCRIPT_DIR/reply.sh" "$MODE_FLAG" \
+        run_stage reply bash "$SCRIPT_DIR/reply.sh" "$MODE_FLAG" \
             --chats "$REPLY_CHATS" \
             "${PROFILE_ARGS[@]}"
     fi

@@ -37,7 +37,6 @@ def daily_harness(tmp_path: Path) -> tuple[Path, Path]:
             STUB_BODY.format(stage=stage, stage_upper=stage.upper()),
             encoding="utf-8",
         )
-        script.chmod(0o755)
     return scripts / "daily.sh", tmp_path / "stages.log"
 
 
@@ -45,6 +44,7 @@ def _run(daily: Path, log: Path, *args: str, apply: int = 0, reply: int = 0, fle
     env = os.environ.copy()
     env.pop("HH_PROFILE_ID", None)
     env.pop("PROFILES", None)
+    env.pop("CONFIG_DIR", None)
     env["HH_DAILY_TEST_LOG"] = log.as_posix()
     env["HH_DAILY_TEST_APPLY_EXIT"] = str(apply)
     env["HH_DAILY_TEST_REPLY_EXIT"] = str(reply)
