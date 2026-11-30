@@ -41,7 +41,7 @@ def private_document(name: str) -> bool:
 
 def backup_removed(root: Path, backup: Path) -> list[str]:
     saved = []
-    for name in paths(root, "diff", "--name-only", "--diff-filter=D", "-z", "HEAD", "origin/main"):
+    for name in paths(root, "diff", "--no-renames", "--name-only", "--diff-filter=D", "-z", "HEAD", "origin/main"):
         if not private_document(name):
             continue
         src = root / name
@@ -71,9 +71,9 @@ def restore_removed(root: Path, backup: Path, saved: list[str]) -> None:
         if ignored.returncode != 0:
             raise ValueError(f"Restoration requires an ignore rule: {name}; backup retained")
         dst.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with dst.open("xb") as target, (backup / name).open("rb") as source:
+        fd = os.open(dst, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "wb") as target, (backup / name).open("rb") as source:
             shutil.copyfileobj(source, target)
-        dst.chmod(0o600)
 
 
 def update(root: Path, *, setup_monitoring: bool) -> None:
@@ -88,7 +88,10 @@ def update(root: Path, *, setup_monitoring: bool) -> None:
         raise ValueError("Staged changes present; review the index before updating.")
     git(root, "fetch", "origin", capture=False)
     git(root, "merge-base", "--is-ancestor", "HEAD", "origin/main")
-    backup = Path(tempfile.mkdtemp(prefix="hh-ops-update-"))
+    state = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
+    recovery = state / "hh-ops" / "vps-updates"
+    recovery.mkdir(parents=True, exist_ok=True, mode=0o700)
+    backup = Path(tempfile.mkdtemp(prefix="update-", dir=recovery))
     print(f"Local recovery directory (0700): {backup}", flush=True)
     (backup / "previous-head").write_text(git(root, "rev-parse", "HEAD") + "\n")
     saved = backup_removed(root, backup)

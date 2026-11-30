@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -39,6 +40,7 @@ def invoke(local):
     return subprocess.run(
         [sys.executable, str(SCRIPT), "--root", str(local), "--workers-stopped"],
         capture_output=True, text=True, check=False,
+        env={**os.environ, "XDG_STATE_HOME": str(local.parent / "state")},
     )
 
 
