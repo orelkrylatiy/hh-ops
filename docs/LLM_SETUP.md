@@ -11,7 +11,7 @@ LLM в этом проекте не управляет расписанием и
 | AI-фильтр вакансий | `openai_vacancy_filter` | `apply-vacancies --ai-filter ...` |
 | капча | `openai_captcha` | browser authorization / apply captcha flow |
 
-Scheduled reply worker использует общий `ChatOpenAI`, то есть те же timeout, rate limit и transient retries, что и основной Python-код.
+Генерация исходящих текстов использует общую HTTP-цепочку Humanizer. Настройки старого профильного клиента относятся только к оставшимся специализированным вызовам.
 
 ## Конфигурация
 
@@ -51,6 +51,41 @@ Scheduled reply worker использует общий `ChatOpenAI`, то ест
 план, валидация и repair происходят внутри фреймворка, качество дополнительно
 проверяет `reply_quality_issues`. Забракованный или провалившийся ответ — это
 `None`: чат пропускается, статических шаблонных подстановок нет.
+
+## Общая цепочка Humanizer
+
+HH Ops вызывает `humanizer_framework.providers.default_provider()`, не
+собирает собственную цепочку и не использует OpenCode для генерации текста.
+
+Порядок по умолчанию: DeepSeek → Z.AI → OpenAI → Kimi. Если провайдер не
+может завершить запрос, фреймворк пробует следующего; если исчерпаны все
+варианты, исходящее сообщение не отправляется.
+
+Единый источник настроек — [Humanizer .env.example](https://github.com/orelkrylatiy/humanizer-framework/blob/03589c21aec1dcfe56278be0378562a9f509c82c/.env.example).
+[Реализация цепочки](https://github.com/orelkrylatiy/humanizer-framework/blob/03589c21aec1dcfe56278be0378562a9f509c82c/src/humanizer_framework/providers/default_chain.py).
+
+По умолчанию читается .env HH Ops; для общего файла нескольких проектов
+задайте `HUMANIZER_ENV_FILE=/absolute/path/to/humanizer-framework/.env`.
+Экспортированные переменные имеют приоритет. Перезапустите процессы
+после изменения конфигурации.
+
+Модель, endpoint, timeout, thinking, reasoning, temperature и бюджет
+токенов регулируются переменными HUMANIZER_*; отдельный YAML для той же
+цепочки не нужен. Старые LLM_MODEL и HUMANIZER_OPENCODE_* больше не
+управляют генерацией текста: перенесите нужные значения в HUMANIZER_*.
+Не переносите ключи в отслеживаемые Git файлы.
+
+Проверка фактической цепочки и генерации на синтетическом контексте:
+
+```bash
+python scripts/check_framework.py --purpose chat
+python scripts/check_framework.py --purpose application
+```
+
+Эти команды не отправляют сообщения или отклики на HH. Они отличаются
+от check_ai.py, который проверяет старый профильный API-конфиг.
+Проверки доступа HH остаются отдельным контуром; для них предпочтительна
+ручная проверка оператором.
 
 ## Проверка Конфига
 

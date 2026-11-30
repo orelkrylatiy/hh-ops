@@ -69,7 +69,7 @@ _FRAMEWORK_CHAIN = None
 
 
 def _framework_chain_provider():
-    """Humanizer Framework's OpenCode-only provider for text generation."""
+    """Humanizer Framework's shared HTTP provider chain for text generation."""
     global _FRAMEWORK_CHAIN
     if _FRAMEWORK_CHAIN is None:
         from .framework_provider import generation_provider

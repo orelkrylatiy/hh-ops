@@ -150,9 +150,9 @@ HH_PROFILE_PARALLELISM=10
 
 ## AI Конфигурация
 
-Live-сопроводительные письма и ответы в чатах вызывают
-`CommunicationFramework()` без переданного провайдера. Фреймворк сам выбирает
-доступный механизм генерации. Если он не сгенерировал подходящий текст,
+Live-сопроводительные письма и ответы в чатах используют
+`CommunicationFramework` с общей HTTP-цепочкой Humanizer (`default_provider()`).
+Настройки и резервирование принадлежат фреймворку. Если он не сгенерировал подходящий текст,
 сообщение не отправляется. Конфигурация `openai_cover_letter` остаётся для
 необязательного старого пути ответов на вопросы анкеты вакансии, когда
 `--skip-tests` не указан.
@@ -362,8 +362,9 @@ hh-applicant-tool --profile-id 0555 vacancy-links --json      # для скри�
 Общий communication layer живёт в отдельном репозитории [humanizer-framework](https://github.com/orelkrylatiy/humanizer-framework) и подключён как git-зависимость, запиненная на конкретный коммит (см. `pyproject.toml`). Обновление pin — только явный bump: любое изменение planner'а меняет тексты исходящих сообщений. Для локальной доработки фреймворка удобнее editable-установка: `pip install -e ../humanizer-framework`.
 
 При отклике используется запрос `job_search/application`; при ответе в чате
-`job_search/chat_reply`. В рабочем пути вызов `CommunicationFramework()` не получает
-провайдер от проекта. `scripts/check_framework.py` делает пробную генерацию без
+`job_search/chat_reply`. В рабочем пути используется общая цепочка
+[`default_provider()`](https://github.com/orelkrylatiy/humanizer-framework/blob/03589c21aec1dcfe56278be0378562a9f509c82c/src/humanizer_framework/providers/default_chain.py):
+DeepSeek → Z.AI → OpenAI → Kimi. Настройки — в [Humanizer .env.example](https://github.com/orelkrylatiy/humanizer-framework/blob/03589c21aec1dcfe56278be0378562a9f509c82c/.env.example), см. [подключение LLM](docs/LLM_SETUP.md). `scripts/check_framework.py` делает пробную генерацию без
 отправки в hh.ru. Классификатор по-прежнему пропускает служебные и ручные чаты,
 а перед отправкой worker перечитывает последнее сообщение работодателя.
 
