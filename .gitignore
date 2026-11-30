@@ -48,6 +48,7 @@ pip-delete-this-directory.txt
 /tmp/
 /output/
 /resumes/downloaded/
+/resumes/variants/
 /.ruff_cache/
 
 # Unit test / coverage reports

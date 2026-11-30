@@ -18,3 +18,6 @@ do not force-add them.
 
 Do not put instructions for the model here. This is factual candidate data and
 communication rules only.
+
+For auditing and backing up private resume data outside this public repository,
+see [docs/PRIVATE_DATA.md](../../docs/PRIVATE_DATA.md).
