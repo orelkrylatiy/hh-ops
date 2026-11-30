@@ -341,7 +341,9 @@ def _scan_logs(root: Path, config_dir: Path, target: date) -> tuple[dict, dict[s
                         profile_events[event_name] = profile_events.get(event_name, 0) + 1
 
                 if source in {"profile", "wrapper"} and profile_name != "global":
-                    metric = re.search(r"HH_APPLY_METRIC mode=(live|dry-run) event=([a-z_]+)\b", line)
+                    metric = re.search(
+                        r"HH_APPLY_METRIC mode=(live|dry-run) event=([a-z_]+)\b", line
+                    )
                     if metric and metric.group(2) in APPLY_EVENTS:
                         observed[(profile_name, metric.group(1), metric.group(2))][source] += 1
 
@@ -363,7 +365,9 @@ def _scan_logs(root: Path, config_dir: Path, target: date) -> tuple[dict, dict[s
 
     # Duplicate logger records can appear in both profile and wrapper logs.
     for (profile_name, mode, event), sources in observed.items():
-        profiles[profile_name]["application_observations"].setdefault(mode, {})[event] = max(sources.values())
+        profiles[profile_name]["application_observations"].setdefault(mode, {})[event] = max(
+            sources.values()
+        )
 
     return (
         {
@@ -416,7 +420,9 @@ def _database_metrics(path: Path) -> dict:
             columns = {row[1] for row in conn.execute("PRAGMA table_info(negotiations)")}
             if {"state", "created_at"} <= columns:
                 cohort = negotiation_cohort(conn, 30)
-                result["cohort_30d"] = {key: value for key, value in cohort.items() if key != "daily"}
+                result["cohort_30d"] = {
+                    key: value for key, value in cohort.items() if key != "daily"
+                }
                 result["observed_status_changes_30d"] = observed_status_changes(conn, 30)
     except sqlite3.Error:
         result["read_error"] = True
