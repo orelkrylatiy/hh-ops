@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import TYPE_CHECKING, Any
 
 from ..ai.base import AIError
 from ..api import datatypes
 from ..utils.misc import expand_env_placeholders, load_prompt
-from ..utils.string import rand_text, render_template
 from ._apply_vacancies_apply_flow import (
     VacancyResponseResult,
     append_application_contact,
@@ -38,8 +38,11 @@ class Operation(BaseApplyOperation):
         if not isinstance(raw_config, dict):
             raise ValueError("'cover_letter_fallback' must be a JSON object")
 
-        self.cover_letter_fallback_enabled = bool(raw_config.get("enabled", True))
+        self.cover_letter_fallback_enabled = bool(raw_config.get("enabled", False))
         configured_message = str(raw_config.get("message") or "").strip()
+        self.cover_fallback_allow_without_contact = raw_config.get("allow_without_contact") is True
+        if self.cover_letter_fallback_enabled and not configured_message:
+            raise ValueError("account cover-letter fallback requires its own configured message")
 
         if configured_message:
             self.cover_letter = expand_env_placeholders(configured_message)
@@ -57,9 +60,8 @@ class Operation(BaseApplyOperation):
         self,
         message_placeholders: dict[str, str],
     ) -> str:
-        letter = render_template(
-            rand_text(self.cover_letter), message_placeholders, "cover-letter fallback"
-        ).strip()
+        # Account fallbacks are complete literal texts, not %-format templates.
+        letter = self.cover_letter.strip()
         if not letter:
             raise ValueError("cover-letter fallback rendered an empty message")
         letter = append_application_contact(letter, self._contact_url())
@@ -79,7 +81,7 @@ class Operation(BaseApplyOperation):
         if not (self.force_message or vacancy.get("response_letter_required")):
             return ""
 
-        if self.cover_letter_ai:
+        if self.cover_letter_ai and os.environ.get("HH_COVER_FALLBACK_ONLY") != "1":
             try:
                 letter = (
                     super()
@@ -94,12 +96,21 @@ class Operation(BaseApplyOperation):
                     return letter
                 raise AIError("cover-letter AI returned an empty message")
             except (AIError, OSError, ValueError) as exc:
-                # AI applications must not silently send a static template.
-                raise AIError(f"framework cover letter unavailable: {exc}") from exc
+                if not self.cover_letter_fallback_enabled:
+                    raise AIError(f"framework cover letter unavailable: {exc}") from exc
+                logger.warning("Cover-letter generation failed; using account fallback: %s", exc)
 
-        raise AIError(
-            "Humanizer Framework is required for every cover letter; static fallback is disabled"
-        )
+        if not self.cover_letter_fallback_enabled:
+            raise AIError("Cover-letter generation unavailable and account fallback disabled")
+        if not self._contact_url() and not self.cover_fallback_allow_without_contact:
+            raise AIError("Account fallback requires a configured Telegram contact")
+        try:
+            letter = self._render_cover_letter_fallback(message_placeholders)
+        except (ValueError, OSError) as exc:
+            raise AIError(f"Account fallback unavailable: {exc}") from exc
+        self.cover_fallback_count += 1
+        logger.warning("Using account fallback cover letter for vacancy %s", vacancy.get("id"))
+        return letter
 
     def _send_vacancy_response(
         self,
