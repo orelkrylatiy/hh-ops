@@ -1,8 +1,0 @@
-{
-  "lanes": [
-    {
-      "name": "frontend",
-      "enabled": true
-    }
-  ]
-}
