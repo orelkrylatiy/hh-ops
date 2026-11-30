@@ -287,3 +287,19 @@ def test_chat_style_is_in_trusted_system_rules() -> None:
     assert "30-180 знаков" in system
     assert "обычные русские слова" in system
     assert "Предыдущий ответ был слишком длинным" in system
+
+
+def test_hh_experience_reply_does_not_infer_absence_from_missing_facts() -> None:
+    request = build_chat_reply_request(
+        context=["Работодатель: Работали с кредитными продуктами?"],
+        initiated_by_us=False,
+        vacancy_name="Системный аналитик",
+        employer_name="Acme",
+        latest_message_text="Работали с кредитными продуктами?",
+        resume_context="Опыт интеграций брокерского сервиса.",
+    )
+    system = CommunicationFramework().prepare(request).messages[0]["content"]
+    assert "Отсутствие сведений в резюме не означает отсутствие опыта" in system
+    assert "Не делай категоричных отрицаний" in system
+    assert "Начни с наиболее релевантного подтвержденного опыта" in system
+    assert "не выдумывай ни наличие, ни отсутствие опыта" in system
