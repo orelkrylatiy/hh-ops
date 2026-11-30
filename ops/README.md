@@ -220,58 +220,37 @@ OPS_PYTHON=python3
 Или сравнить несколько файлов `ops/daily/*.json`, чтобы увидеть, когда именно началась деградация.
 
 
-## Независимый push-only мониторинг (рекомендуется для рабочего VPS)
+## Push-only мониторинг через Git worktree
 
-Новый publisher не вызывает git pull/fetch и не меняет рабочую копию HH Ops.
-Создайте отдельный **private** репозиторий с README и клонируйте его вне
-HH Ops, например в ~/hh-ops-monitoring. Требуются git push credentials,
-`gh auth login`, `flock`, и установленное окружение HH Ops. Publisher
-проверяет visibility фактического push origin через GitHub CLI и отказывается
-отправлять данные, если не подтверждён PRIVATE.
+Ветка `monitoring` содержит только обезличенные агрегаты в ops/.
+Рабочий checkout остаётся на main, переключать ветки не нужно.
 
 ```bash
 cd ~/hh-ops
-OPS_MONITOR_DIR="$HOME/hh-ops-monitoring" bash scripts/ops/monitor_push.sh
+git fetch origin monitoring
+git worktree add -b monitoring ~/hh-ops-monitoring origin/monitoring
+bash scripts/ops/monitor_push.sh
 ```
 
-В monitoring checkout отправляются только latest.json, runtime.json,
-llm-usage.json и daily/YYYY-MM-DD.json. Сырые логи, исходники, .env,
-резервные копии, PID и аргументы команд не отправляются. runtime.json
-показывает приблизительные счётчики процессов в текущем PID namespace,
-а не гарантирует, что процесс продвигается. Для Docker убедитесь, что
-collector видит PID namespace приложения; иначе эти счётчики неполны.
+Первый fetch нужен только для создания worktree. Publisher далее выполняет
+commit/push только в monitoring, не вызывает pull/fetch/reset.
+Если push отклонён, локальные коммиты сохраняются. Не используйте force-push.
+Файлы: ops/latest.json, ops/runtime.json, ops/llm-usage.json, ops/daily/YYYY-MM-DD.json.
+В публичную ветку не передаются имена профилей, произвольные названия моделей,
+сырые логи, PID, аргументы команд, .env, промпты, ответы и резервные копии.
+Неизвестные модели агрегируются в other; точные сведения остаются на VPS.
+Статистика расходов оценочная, а счётчики процессов не гарантируют прогресс.
+Для Docker счётчики ограничены видимым PID namespace.
 
-Для публикации каждые 30 минут добавьте отдельную строку в host crontab
-(не переустанавливайте расписание откликов):
+Добавьте отдельную строку в host crontab, не меняя расписание откликов:
 
 ```cron
-*/30 * * * * cd /home/ubuntu/hh-ops && OPS_MONITOR_DIR=/home/ubuntu/hh-ops-monitoring /bin/bash scripts/ops/monitor_push.sh >> logs/ops-monitor.log 2>&1
+*/30 * * * * /bin/bash /home/ubuntu/hh-ops/scripts/ops/monitor_push.sh >> /home/ubuntu/hh-ops/logs/ops-monitor.log 2>&1
 ```
 
-При отклонённом push локальные коммиты остаются в monitoring clone.
-Никаких force-push, pull или reset из publisher. Если удалённая ветка
-изменилась извне, разберите расхождение только в monitoring clone вручную.
-Для первого запуска нужен чистый clone с веткой main и существующим HEAD.
-Не редактируйте мониторинговую ветку из других checkout.
-
-
-Если рабочий checkout содержит незакоммиченные правки или ещё не обновлён,
-можно держать код коллектора в третьем, независимом checkout:
-
-```bash
-cd ~
-git clone https://github.com/orelkrylatiy/hh-ops.git hh-ops-monitor-code
-cd hh-ops-monitor-code
-python3 -m venv .venv
-.venv/bin/python -m pip install -e .
-OPS_RUNTIME_ROOT="$HOME/hh-ops" OPS_MONITOR_DIR="$HOME/hh-ops-monitoring" \
-  bash scripts/ops/monitor_push.sh
-```
-
-`OPS_RUNTIME_ROOT` указывает на рабочие логи, SQLite и локальные тарифы;
-Python и код коллектора остаются в независимом checkout. Не запускайте
-в нём scheduler или HH workers. Если runtime использует нестандартные пути,
-передайте CONFIG_DIR, HH_LLM_USAGE_PATH и HUMANIZER_TELEMETRY_PATH явно.
-Установка коллектора не обновляет работающий HH Ops и не добавляет
-учёт токенов в старые процессы: для новой телеметрии позже потребуется
-штатное обновление и перезапуск runtime.
+Публикация требует установленного окружения HH Ops и Git credentials.
+При необходимости код коллектора можно запускать из независимого checkout
+через OPS_RUNTIME_ROOT=/home/ubuntu/hh-ops; worktree мониторинга должен
+относиться именно к runtime clone. Пути переопределяются через CONFIG_DIR,
+HH_LLM_USAGE_PATH, HUMANIZER_TELEMETRY_PATH и OPS_MONITOR_DIR.
+Для публикации не запускайте старый daily_publish.sh в main.

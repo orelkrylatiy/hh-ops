@@ -16,8 +16,8 @@ def git(repo, *args):
     ).stdout.strip()
 
 
-@pytest.mark.parametrize("visibility", ["PUBLIC", "PRIVATE"])
-def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, visibility):
+@pytest.mark.parametrize("dirty", [False, True])
+def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, dirty):
     if not shutil.which("flock"):
         pytest.skip("monitor publisher requires Linux flock")
     runtime = tmp_path / "runtime"
@@ -25,16 +25,18 @@ def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, visibility):
     scripts.mkdir(parents=True)
     shutil.copyfile(SCRIPT, scripts / SCRIPT.name)
     (runtime / "local-settings.txt").write_text("private runtime settings")
+    git(runtime, "init", "-b", "main")
+    git(runtime, "config", "user.name", "Test")
+    git(runtime, "config", "user.email", "test@example.invalid")
+    (runtime / "README.md").write_text("monitor")
+    git(runtime, "add", "README.md")
+    git(runtime, "commit", "-m", "initial")
+    git(runtime, "remote", "add", "origin", "https://github.com/example/monitor.git")
     dest = tmp_path / "monitor"
-    dest.mkdir()
-    git(dest, "init", "-b", "main")
-    git(dest, "config", "user.name", "Test")
-    git(dest, "config", "user.email", "test@example.invalid")
-    (dest / "README.md").write_text("monitor")
-    git(dest, "add", "README.md")
-    git(dest, "commit", "-m", "initial")
+    git(runtime, "worktree", "add", "-b", "monitoring", str(dest))
     initial = git(dest, "rev-parse", "HEAD")
-    git(dest, "remote", "add", "origin", "https://github.com/example/private-monitor.git")
+    if dirty:
+        (dest / "unexpected.txt").write_text("not a report")
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     real_git = shutil.which("git")
@@ -47,8 +49,6 @@ def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, visibility):
         'done\n'
         f'exec "{real_git}" "$@"\n'
     )
-    gh = fake_bin / "gh"
-    gh.write_text(f"#!/bin/bash\nprintf '%s\\n' {visibility}\n")
     collector = fake_bin / "collector"
     collector.write_text(
         '#!/bin/bash\n'
@@ -58,7 +58,7 @@ def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, visibility):
         '  echo "{}" > "$out/$name"\n'
         'done\n'
     )
-    for path in (wrapper, gh, collector):
+    for path in (wrapper, collector):
         path.chmod(0o755)
     commands = tmp_path / "commands"
     env = {
@@ -66,7 +66,6 @@ def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, visibility):
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
         "OPS_MONITOR_DIR": str(dest),
         "OPS_PYTHON": str(collector),
-        "OPS_MONITOR_BRANCH": "main",
         "COMMANDS": str(commands),
     }
     proc = subprocess.run(
@@ -80,13 +79,15 @@ def test_monitor_push_does_not_modify_runtime_checkout(tmp_path, visibility):
     assert (runtime / "local-settings.txt").read_text() == "private runtime settings"
     recorded = commands.read_text().splitlines()
     assert not any(" pull " in line or " fetch " in line or " reset " in line for line in recorded)
-    if visibility == "PUBLIC":
+    assert git(runtime, "branch", "--show-current") == "main"
+    assert git(runtime, "rev-parse", "HEAD") == initial
+    if dirty:
         assert git(dest, "rev-parse", "HEAD") == initial
         assert not any(" push " in line for line in recorded)
     else:
         assert git(dest, "rev-parse", "HEAD") != initial
         assert set(git(dest, "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines()) == {
-            "latest.json", "runtime.json", "llm-usage.json", "daily/2026-01-01.json"
+            "ops/latest.json", "ops/runtime.json", "ops/llm-usage.json", "ops/daily/2026-01-01.json"
         }
         assert git(dest, "status", "--porcelain") == ""
         assert any(" push " in line for line in recorded)

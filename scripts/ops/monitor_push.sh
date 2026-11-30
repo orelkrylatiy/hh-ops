@@ -1,73 +1,74 @@
 #!/usr/bin/env bash
-# Push only generated aggregates from a dedicated PRIVATE monitoring checkout.
-# Never pull, fetch, reset, or install anything in the running HH Ops checkout.
+# Push anonymous aggregates from a separate worktree of the same repository.
+# No pull, fetch, reset, install, or branch switch in the running checkout.
 set -euo pipefail
 
 SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ROOT="$(cd "${OPS_RUNTIME_ROOT:-$SOURCE}" && pwd)"
 DEST="${OPS_MONITOR_DIR:-$HOME/hh-ops-monitoring}"
 PYTHON_BIN="${OPS_PYTHON:-$SOURCE/.venv/bin/python}"
-BRANCH="${OPS_MONITOR_BRANCH:-main}"
+BRANCH=monitoring
 
 cd "$ROOT"
 DEST="$(cd "$DEST" && pwd)"
 if [[ "$DEST" == "$ROOT" || "$DEST" == "$ROOT/"* || "$DEST" == "$SOURCE" || "$DEST" == "$SOURCE/"* ]]; then
-    echo "monitor: use a separate checkout outside HH Ops" >&2
+    echo "monitor: use a separate worktree outside HH Ops" >&2
     exit 2
 fi
-if [[ "$(git -C "$DEST" rev-parse --show-toplevel)" != "$DEST" || ! -d "$DEST/.git" ]]; then
-    echo "monitor: destination must be a standalone Git clone" >&2
+if [[ "$(git -C "$DEST" rev-parse --show-toplevel)" != "$DEST" || ! -f "$DEST/.git" ]]; then
+    echo "monitor: destination must be a linked Git worktree" >&2
     exit 2
 fi
-if [[ "$(git -C "$DEST" branch --show-current)" != "$BRANCH" ]]; then
-    echo "monitor: unexpected destination branch" >&2
+ROOT_GIT="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)"
+DEST_GIT="$(git -C "$DEST" rev-parse --path-format=absolute --git-common-dir)"
+if [[ "$ROOT_GIT" != "$DEST_GIT" || "$(git -C "$DEST" branch --show-current)" != "$BRANCH" ]]; then
+    echo "monitor: expected monitoring worktree of runtime repository" >&2
     exit 2
 fi
-# Serialize only monitoring publishers, not application workers.
-exec 9>"$DEST/.git/ops-monitor.lock"
+# Serialize publishers across this repository's worktrees, not HH workers.
+exec 9>"$DEST_GIT/ops-monitor.lock"
 if ! flock -n 9; then
     echo "monitor: another publisher is running"
     exit 0
 fi
-if [[ -n "$(git -C "$DEST" status --porcelain)" ]]; then
+if [[ -n "$(git -C "$DEST" status --porcelain --untracked-files=all)" ]]; then
     echo "monitor: destination has local changes; not publishing" >&2
     exit 2
 fi
-# Check the actual push target, not a possibly unrelated default gh remote.
-URL="$(git -C "$DEST" remote get-url --push --all origin)"
-if [[ "$URL" =~ ^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ || "$URL" =~ ^git@github\.com:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
-    REPO="${BASH_REMATCH[1]%.git}"
-else
-    echo "monitor: unsupported GitHub origin URL" >&2
-    exit 2
-fi
-if ! command -v gh >/dev/null || [[ "$(gh repo view "$REPO" --json visibility --jq .visibility)" != "PRIVATE" ]]; then
-    echo "monitor: cannot verify PRIVATE visibility; not publishing" >&2
-    exit 2
-fi
-# A failed or rejected push leaves a local commit. The next invocation
-# may push it together with a fresh snapshot; never force-push.
+# This branch is initialized with only a README and generated aggregate JSONs.
+# Never stage or push a worktree containing runtime source or backup files.
+while IFS= read -r path; do
+    if [[ ! "$path" =~ ^(README\.md|ops/(latest|runtime|llm-usage)\.json|ops/daily/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json)$ ]]; then
+        echo "monitor: unexpected tracked path; not publishing" >&2
+        exit 2
+    fi
+done < <(git -C "$DEST" ls-files)
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 "$PYTHON_BIN" "$SOURCE/scripts/ops/monitor_snapshot.py" --root "$ROOT" --output-dir "$TMP"
 
-if [[ -L "$DEST/daily" || -L "$DEST/latest.json" || -L "$DEST/runtime.json" || -L "$DEST/llm-usage.json" ]]; then
+if [[ -L "$DEST/ops" || -L "$DEST/ops/daily" ]]; then
     echo "monitor: refusing symlink destinations" >&2
     exit 2
 fi
-mkdir -p "$DEST/daily"
+mkdir -p "$DEST/ops/daily"
 REPORT="$(basename "$(find "$TMP/daily" -maxdepth 1 -type f -name '*.json' -print -quit)")"
-if [[ ! "$REPORT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ || -L "$DEST/daily/$REPORT" ]]; then
+if [[ ! "$REPORT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]; then
     echo "monitor: invalid report destination" >&2
     exit 2
 fi
-for file in latest.json runtime.json llm-usage.json "daily/$REPORT"; do
-    cp -- "$TMP/$file" "$DEST/$file"
+FILES=(ops/latest.json ops/runtime.json ops/llm-usage.json "ops/daily/$REPORT")
+for file in "${FILES[@]}"; do
+    if [[ -L "$DEST/$file" ]]; then
+        echo "monitor: refusing symlink destinations" >&2
+        exit 2
+    fi
+    cp -- "$TMP/${file#ops/}" "$DEST/$file"
 done
-FILES=(latest.json runtime.json llm-usage.json "daily/$REPORT")
 git -C "$DEST" add -- "${FILES[@]}"
 if ! git -C "$DEST" diff --cached --quiet -- "${FILES[@]}"; then
     git -C "$DEST" -c core.hooksPath=/dev/null commit -m "ops: aggregate monitoring snapshot" -- "${FILES[@]}"
 fi
+# Rejected push leaves local commits intact. No force-push or auto-merge.
 git -C "$DEST" -c core.hooksPath=/dev/null push --no-follow-tags origin "HEAD:refs/heads/$BRANCH"
 echo "monitor: aggregate snapshot published"

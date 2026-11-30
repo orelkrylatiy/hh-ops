@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -57,6 +58,15 @@ def main() -> int:
     target = _resolve_date("today", _timezone(args.timezone))
     output = args.output_dir.resolve()
     report = build_report(root, target, args.timezone)
+    # Public monitoring is deliberately more restrictive than local daily reports.
+    # No profile keys, arbitrary model names, request IDs or raw data leave the host.
+    profiles = report.pop("profiles")
+    report["profile_count"] = len(profiles)
+    report["apply_events"] = {
+        key: sum(profile["apply"].get(key, 0) for profile in profiles.values())
+        for key in ("captcha_required", "captcha_failed", "quota_reached")
+    }
+    report["privacy"]["profile_identifiers_included"] = False
     write_report(report, output)
     write_json(
         output / "runtime.json",
@@ -79,18 +89,29 @@ def main() -> int:
     prices = json.loads(prices_path.read_text()) if prices_path.is_file() else {}
     if not isinstance(prices, dict):
         raise ValueError("LLM prices must be a JSON object")
-    # Model labels are expected to be short identifiers, not arbitrary URLs.
-    # Drop unexpected labels rather than exporting potentially sensitive text.
+    known_providers = {
+        "kimi-http", "opencode-cli", "profile-http", "deepseek-http", "zai-http", "openai-http",
+    }
+    known_models = {"kimi-k3.1-pro", "deepseek-flash", "glm-5.3-flash", "gpt-4.1-mini"}
+    known_operations = {"image", "text", "raw_text", "direct", "humanizer"}
+
     def safe_rows(days: int) -> list[dict]:
         rows = summarize(
             local_usage, days, prices, humanizer_path=humanizer_path, project=args.project
         )
-        return [
-            row for row in rows
-            if all(
-                re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", row[key])
-                for key in ("provider", "model", "operation")
+        grouped = defaultdict(lambda: defaultdict(float))
+        for row in rows:
+            key = (
+                row["provider"] if row["provider"] in known_providers else "other",
+                row["model"] if row["model"] in known_models else "other",
+                row["operation"] if row["operation"] in known_operations else "other",
             )
+            for field, value in row.items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    grouped[key][field] += value
+        return [
+            {"provider": provider, "model": model, "operation": operation, **counters}
+            for (provider, model, operation), counters in sorted(grouped.items())
         ]
 
     write_json(

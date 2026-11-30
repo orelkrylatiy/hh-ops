@@ -17,7 +17,7 @@ def test_monitor_exports_aggregates_only(tmp_path):
     event = {
         "timestamp": datetime.now(UTC).isoformat(),
         "provider": "kimi-http",
-        "model": "sample",
+        "model": "private-model-secret",
         "operation": "text",
         "status": "http_success",
         "usage": {"prompt_tokens": 10, "completion_tokens": 2},
@@ -25,6 +25,12 @@ def test_monitor_exports_aggregates_only(tmp_path):
     }
     usage = logs / "llm-usage.jsonl"
     usage.write_text(json.dumps(event) + "\n")
+    profile = root / "logs" / "profiles"
+    profile.mkdir()
+    (profile / "secret-account-123-apply.log").write_text(
+        f"[{datetime.now(UTC):%Y-%m-%d %H:%M:%S}] "
+        "HH_RUN_START profile=secret-account-123 command=apply mode=live\n"
+    )
     output = tmp_path / "monitor"
     env = {
         **os.environ,
@@ -48,3 +54,8 @@ def test_monitor_exports_aggregates_only(tmp_path):
     assert report["days_1"][0]["input_tokens"] == 10
     assert report["days_1"][0]["requests"] == 1
     assert "do-not-export-this" not in (output / "llm-usage.json").read_text()
+    assert report["days_1"][0]["model"] == "other"
+    assert "private-model-secret" not in (output / "llm-usage.json").read_text()
+    daily = (output / "latest.json").read_text()
+    assert "secret-account-123" not in daily
+    assert "profiles" not in json.loads(daily)
