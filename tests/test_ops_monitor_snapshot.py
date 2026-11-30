@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
@@ -31,6 +32,8 @@ def test_monitor_exports_aggregates_only(tmp_path):
         f"[{datetime.now(UTC):%Y-%m-%d %H:%M:%S}] "
         "HH_RUN_START profile=secret-account-123 command=apply mode=live\n"
     )
+    with (profile / "secret-account-123-apply.log").open("a") as handle:
+        handle.write("📨 Отправили отклик на вакансию https://hh.ru/vacancy/private-id\n".replace("\\n", "\n"))
     output = tmp_path / "monitor"
     env = {
         **os.environ,
@@ -58,7 +61,22 @@ def test_monitor_exports_aggregates_only(tmp_path):
     assert "private-model-secret" not in (output / "llm-usage.json").read_text()
     daily = (output / "latest.json").read_text()
     assert "secret-account-123" not in daily
-    assert "profiles" not in json.loads(daily)
+    profiles = json.loads(daily)["profiles"]
+    assert len(profiles) == 1
+    alias = next(iter(profiles))
+    assert re.fullmatch(r"account-[a-f0-9]{20}", alias)
+    assert profiles[alias]["apply"]["sent"] == 1
+    assert profiles[alias]["runs"]["apply"]["started"] == 1
+    assert "private-id" not in daily
+    assert (root / "logs" / ".monitor-profile-key").stat().st_mode & 0o777 == 0o600
+    aliases = subprocess.check_output(
+        [sys.executable, str(SCRIPT), "--root", str(root), "--timezone", "UTC", "--show-profile-aliases"],
+        text=True,
+        env=env,
+    )
+    assert json.loads(aliases) == {"secret-account-123": alias}
+    subprocess.run(proc.args, env=env, check=True, capture_output=True)
+    assert alias in json.loads((output / "latest.json").read_text())["profiles"]
     today = datetime.now(UTC).date()
     yesterday = today - timedelta(days=1)
     assert (output / "daily" / f"{yesterday}.json").is_file()

@@ -4,9 +4,12 @@
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import os
 import re
+import secrets
+import stat
 import subprocess
 import sys
 from collections import defaultdict
@@ -46,23 +49,89 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
 
 
+def profile_alias_key(root: Path) -> bytes:
+    """Keep the secret local so numeric profile IDs cannot be guessed from hashes."""
+    path = root / "logs" / ".monitor-profile-key"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        pass
+    else:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(secrets.token_bytes(32))
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as handle:
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+            raise ValueError("Monitor profile key must be a regular private file (0600)")
+        key = handle.read(33)
+    if len(key) != 32:
+        raise ValueError("Invalid local monitor profile key; keep the original key")
+    return key
+
+
+def profile_alias(key: bytes, profile: str) -> str:
+    return "account-" + hmac.digest(key, profile.encode("utf-8"), "sha256").hex()[:20]
+
+
+def public_profiles(profiles: dict, key: bytes) -> dict:
+    result = {}
+    for name, profile in profiles.items():
+        if name == "global":
+            continue
+        result[profile_alias(key, name)] = {
+            "apply": {
+                field: profile["apply"].get(field, 0)
+                for field in ("sent", "dry_run_planned", "ai_errors", "quota_reached")
+            },
+            "reply": {
+                field: profile["reply"].get(field, 0)
+                for field in (
+                    "candidates", "planned", "sent", "stale", "skipped", "ignored",
+                    "manual", "errors", "fallback",
+                )
+            },
+            "runs": {
+                command: {
+                    field: profile["runs"][command].get(field, 0)
+                    for field in ("started", "failed", "skipped_busy")
+                }
+                for command in ("apply", "reply", "boost", "cleanup", "daily", "refresh", "update")
+                if command in profile["runs"]
+            },
+        }
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--show-profile-aliases", action="store_true", help="Local output only")
     parser.add_argument("--timezone", default=os.environ.get("OPS_TIMEZONE", DEFAULT_TIMEZONE))
     parser.add_argument("--humanizer", type=Path)
     parser.add_argument("--project", default="hh-ops")
     args = parser.parse_args()
     root = args.root.resolve()
     target = _resolve_date("today", _timezone(args.timezone))
+    key = profile_alias_key(root)
+    if args.show_profile_aliases:
+        profiles = build_report(root, target, args.timezone)["profiles"]
+        print(json.dumps({name: profile_alias(key, name) for name in sorted(profiles) if name != "global"}, ensure_ascii=False, indent=2))
+        return 0
+    if args.output_dir is None:
+        parser.error("--output-dir is required when generating reports")
     output = args.output_dir.resolve()
     # Rebuild yesterday after midnight so a once-daily schedule retains complete
     # calendar-day totals. Write today last so latest.json is the current view.
     for day in (target - timedelta(days=1), target):
         report = build_report(root, day, args.timezone)
         profiles = report.pop("profiles")
-        report["profile_count"] = len(profiles)
+        report["profiles"] = public_profiles(profiles, key)
+        report["profile_count"] = len(report["profiles"])
+        report["privacy"]["stable_pseudonyms_included"] = True
+        report["schema_version"] = 2
         report["apply_events"] = {
             key: sum(profile["apply"].get(key, 0) for profile in profiles.values())
             for key in ("captcha_required", "captcha_failed", "quota_reached")
