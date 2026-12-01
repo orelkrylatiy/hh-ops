@@ -272,7 +272,7 @@ class Operation(
             "--daily-limit",
             type=self._non_negative_int,
             help="Максимум откликов в сутки на аккаунт (учёт по базе откликов, граница суток МСК). 0 — выключить",
-            default=200,
+            default=0,
         )
         parser.add_argument(
             "--dry-run",

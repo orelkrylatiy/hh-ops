@@ -2404,7 +2404,7 @@ class ApplyFullRequest(BaseModel):
     # Тесты
     skip_tests: bool = True
     # Контроль
-    max_responses: int = Field(100, ge=0, le=1_000)
+    max_responses: int | None = Field(None, ge=1)
     response_delay: str = Field("1-3", max_length=32)
     per_page: int = Field(20, ge=1, le=100)
     total_pages: int = Field(1, ge=1, le=100)
@@ -2520,7 +2520,8 @@ def _build_apply_args(body: ApplyFullRequest) -> list[str]:
         args.append("--skip-tests")
     if body.send_email:
         args.append("--send-email")
-    args += ["--max-responses", str(body.max_responses)]
+    if body.max_responses is not None:
+        args += ["--max-responses", str(body.max_responses)]
     args += ["--response-delay", body.response_delay]
     args += ["--per-page", str(body.per_page)]
     args += ["--total-pages", str(body.total_pages)]
@@ -3105,15 +3106,17 @@ class SafeApplyRequest(BaseModel):
     profile: str = "default"
     dry_run: bool = True
     confirm_live: bool = False
-    limit: int = Field(10, ge=1, le=100)
-    pages: int = Field(5, ge=1, le=100)
+    limit: int | None = Field(None, ge=1)
+    pages: int = Field(40, ge=1, le=40)
     search: str = Field(default="Frontend разработчик", min_length=1, max_length=160)
 
 
 @app.post("/api/run/safe-apply")
 def run_safe_apply(body: SafeApplyRequest):
-    params = ["--search", body.search, "--limit", str(body.limit),
-              "--pages", str(body.pages), "--dry-run" if body.dry_run else "--live"]
+    params = ["--search", body.search, "--pages", str(body.pages),
+              "--dry-run" if body.dry_run else "--live"]
+    if body.limit is not None:
+        params[2:2] = ["--limit", str(body.limit)]
     return _run_operation(
         "safe-apply",
         RunRequest(profile=body.profile, dry_run=body.dry_run,

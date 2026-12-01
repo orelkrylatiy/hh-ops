@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 SETTINGS_FILENAME = "admin_automation.json"
 ENV_FILENAME = "admin_automation.env"
@@ -23,8 +23,7 @@ ENV_FILENAME = "admin_automation.env"
 class AutomationSettings(BaseModel):
     mode: Literal["off", "dry-run", "live"] = "off"
     search_query: str = Field(default="Frontend разработчик", min_length=1, max_length=160)
-    apply_limit: int = Field(default=10, ge=1, le=100)
-    apply_pages: int = Field(default=5, ge=1, le=100)
+    apply_pages: int = Field(default=40, ge=1, le=2000)
     apply_per_page: int = Field(default=50, ge=1, le=100)
     reply_chats: int = Field(default=100, ge=1, le=500)
     human_cooldown_minutes: float = Field(default=15, ge=0, le=120)
@@ -34,6 +33,12 @@ class AutomationSettings(BaseModel):
     auto_quick_replies: bool = False
     send_email: bool = False
     cleanup_delete_chat: bool = False
+
+    @model_validator(mode="after")
+    def validate_search_depth(self) -> "AutomationSettings":
+        if self.apply_pages * self.apply_per_page > 2000:
+            raise ValueError("HH API search depth cannot exceed 2,000 results")
+        return self
 
     @field_validator("search_query")
     @classmethod
@@ -49,7 +54,6 @@ class AutomationSettings(BaseModel):
         return {
             "HH_AUTOMATION_MODE": self.mode,
             "SEARCH_QUERY": self.search_query,
-            "APPLY_LIMIT": str(self.apply_limit),
             "APPLY_PAGES": str(self.apply_pages),
             "APPLY_PER_PAGE": str(self.apply_per_page),
             "REPLY_CHATS": str(self.reply_chats),
@@ -83,8 +87,7 @@ def default_settings() -> AutomationSettings:
     values = {
         "mode": os.getenv("HH_AUTOMATION_MODE", "off"),
         "search_query": os.getenv("SEARCH_QUERY", "Frontend разработчик"),
-        "apply_limit": number("APPLY_LIMIT", 10),
-        "apply_pages": number("APPLY_PAGES", 5),
+        "apply_pages": number("APPLY_PAGES", 40),
         "apply_per_page": number("APPLY_PER_PAGE", 50),
         "reply_chats": number("REPLY_CHATS", 100),
         "human_cooldown_minutes": fractional("HH_REPLY_HUMAN_COOLDOWN_MINUTES", 15),

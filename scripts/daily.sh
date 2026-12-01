@@ -18,9 +18,9 @@ export PYTHONUTF8="${PYTHONUTF8:-1}"
 export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
 
 SEARCH_QUERY="${SEARCH_QUERY:-Frontend разработчик}"
-APPLY_LIMIT="${APPLY_LIMIT:-100}"
+APPLY_LIMIT=""
 APPLY_PER_PAGE="${APPLY_PER_PAGE:-50}"
-APPLY_PAGES="${APPLY_PAGES:-20}"
+APPLY_PAGES="${APPLY_PAGES:-40}"
 REPLY_CHATS="${REPLY_CHATS:-100}"
 PROFILE_ID="${HH_PROFILE_ID:-}"
 PROFILES_LIST=()
@@ -235,19 +235,15 @@ if [[ "$WITH_BOOST" == true ]]; then
 fi
 
 if [[ "$REPLY_ONLY" == false ]]; then
+    APPLY_ARGS=(--search "$SEARCH_QUERY" --pages "$APPLY_PAGES" --per-page "$APPLY_PER_PAGE")
+    if [[ -n "$APPLY_LIMIT" ]]; then
+        APPLY_ARGS+=(--limit "$APPLY_LIMIT")
+    fi
     if [[ "$FLEET_MODE" == true ]]; then
-        run_stage apply bash "$SCRIPT_DIR/all-profiles.sh" apply "$MODE_FLAG" \
-            --search "$SEARCH_QUERY" \
-            --limit "$APPLY_LIMIT" \
-            --pages "$APPLY_PAGES" \
-            --per-page "$APPLY_PER_PAGE"
+        run_stage apply bash "$SCRIPT_DIR/all-profiles.sh" apply "$MODE_FLAG" "${APPLY_ARGS[@]}"
     else
         run_stage apply bash "$SCRIPT_DIR/apply.sh" "$MODE_FLAG" \
-            --search "$SEARCH_QUERY" \
-            --limit "$APPLY_LIMIT" \
-            --pages "$APPLY_PAGES" \
-            --per-page "$APPLY_PER_PAGE" \
-            "${PROFILE_ARGS[@]}"
+            "${APPLY_ARGS[@]}" "${PROFILE_ARGS[@]}"
     fi
 fi
 

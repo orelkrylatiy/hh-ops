@@ -5,7 +5,6 @@
       "resume_alias": "primary",
       "search": "ML-инженер",
       "system_prompt": "prompts/cover_letter_ai_engineer.txt",
-      "limit": 50,
       "pages": 40,
       "per_page": 50,
       "timeout": 14400

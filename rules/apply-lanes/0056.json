@@ -4,7 +4,6 @@
       "name": "fullstack",
       "search": "Fullstack разработчик",
       "system_prompt": "prompts/cover_letter_frontend.txt",
-      "limit": 50,
       "pages": 40,
       "per_page": 50,
       "timeout": 14400

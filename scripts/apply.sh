@@ -14,10 +14,10 @@ if [[ "${HH_ADMIN_AUTOMATION_OVERRIDE:-0}" != "1" && -f "$PROJECT_ROOT/.env" ]];
 fi
 
 SEARCH_QUERY="${SEARCH_QUERY:-Frontend разработчик}"
-MAX_RESPONSES="${APPLY_LIMIT:-${LIMIT:-100}}"
-DAILY_LIMIT="${APPLY_DAILY_LIMIT:-200}"
+MAX_RESPONSES="${APPLY_LIMIT:-}"
+DAILY_LIMIT=0
 PER_PAGE="${APPLY_PER_PAGE:-50}"
-TOTAL_PAGES="${APPLY_PAGES:-20}"
+TOTAL_PAGES="${APPLY_PAGES:-40}"
 RUN_TIMEOUT="${APPLY_RUN_TIMEOUT:-3600}"
 SYSTEM_PROMPT="${SYSTEM_PROMPT:-$PROJECT_ROOT/prompts/cover_letter_frontend.txt}"
 HARD_FILTER_FILE="${APPLY_HARD_FILTER_FILE:-}"
@@ -136,9 +136,9 @@ Usage: apply.sh [--dry-run|--live] [options]
   --resume-id ID            Apply only with this resume ID.
   --resume-alias ALIAS      Apply only with this profile-local resume alias.
   --ai-filter MODE          Vacancy AI filter: light or heavy.
-  --limit N                 Maximum successful applications for this run.
+  --limit N                 Optional explicit cap for this run (unset by default).
   --per-page N              Search results per page (default: 50).
-  --pages N                 Maximum search pages (default: 20).
+  --pages N                 Maximum search pages (default: 40; HH API depth is at most 2,000 results).
   --timeout SECONDS         Upper bound for the whole batch (default: 3600).
   --system-prompt FILE      AI system prompt template.
   --hard-filter-file FILE   File with one exclusion regex per line.
@@ -155,9 +155,9 @@ Email sending is enabled by default (`APPLY_SEND_EMAIL=1`) and sends the same
 validated letter after a successful HH application, when Gmail OAuth or SMTP
 settings are configured.
 
-The scan depth is intentionally independent from --limit. This lets the worker
-skip irrelevant/already-applied vacancies and continue until it reaches the
-successful-application quota or exhausts the configured pages.
+The scan depth is independent from any optional explicit --limit. The worker
+skips irrelevant and already-applied vacancies until it exhausts the available
+HH API search depth.
 EOF
             exit 0
             ;;
@@ -168,19 +168,19 @@ EOF
     esac
 done
 
-for value_name in MAX_RESPONSES PER_PAGE TOTAL_PAGES RUN_TIMEOUT; do
+for value_name in PER_PAGE TOTAL_PAGES RUN_TIMEOUT; do
     value="${!value_name}"
     if [[ ! "$value" =~ ^[1-9][0-9]*$ ]]; then
         echo "$value_name must be a positive integer: $value" >&2
         exit 2
     fi
 done
-if [[ ! "$DAILY_LIMIT" =~ ^[0-9]+$ ]]; then
-    echo "DAILY_LIMIT must be a non-negative integer: $DAILY_LIMIT" >&2
-    exit 2
-fi
 if (( PER_PAGE > 100 )); then
     echo "PER_PAGE cannot exceed 100" >&2
+    exit 2
+fi
+if (( PER_PAGE * TOTAL_PAGES > 2000 )); then
+    echo "PER_PAGE * TOTAL_PAGES cannot exceed HH API depth of 2000 results" >&2
     exit 2
 fi
 
@@ -289,8 +289,7 @@ APPLY_CMD=(
     --system-prompt "$RENDERED_SYSTEM_PROMPT"
     --force-message
     --skip-tests
-    --max-responses "$MAX_RESPONSES"
-    --daily-limit "$DAILY_LIMIT"
+    --daily-limit 0
     --per-page "$PER_PAGE"
     --total-pages "$TOTAL_PAGES"
     "${RESUME_ARGS[@]}"
@@ -298,6 +297,14 @@ APPLY_CMD=(
     "${EMAIL_ARGS[@]}"
     "${MODE_ARGS[@]}"
 )
+
+if [[ -n "$MAX_RESPONSES" ]]; then
+    if [[ ! "$MAX_RESPONSES" =~ ^[1-9][0-9]*$ ]]; then
+        echo "MAX_RESPONSES must be a positive integer when explicitly set: $MAX_RESPONSES" >&2
+        exit 2
+    fi
+    APPLY_CMD+=(--max-responses "$MAX_RESPONSES")
+fi
 
 if [[ -n "$EXCLUDED_FILTER" ]]; then
     APPLY_CMD+=(--excluded-filter "$EXCLUDED_FILTER")
@@ -313,7 +320,7 @@ fi
 selector="all-published"
 [[ -n "$RESUME_ID" ]] && selector="id:$RESUME_ID"
 [[ -n "$RESUME_ALIAS" ]] && selector="alias:$RESUME_ALIAS"
-echo "HH apply: mode=$RUN_MODE query='$SEARCH_QUERY' resume='$selector' ai_filter='${AI_FILTER:-off}' hard_filter='$FILTER_SOURCE' max_responses=$MAX_RESPONSES daily_limit=$DAILY_LIMIT scan=$TOTAL_PAGES*$PER_PAGE timeout=${RUN_TIMEOUT}s"
+echo "HH apply: mode=$RUN_MODE query='$SEARCH_QUERY' resume='$selector' ai_filter='${AI_FILTER:-off}' hard_filter='$FILTER_SOURCE' max_responses=${MAX_RESPONSES:-unlimited} daily_limit=off scan=$TOTAL_PAGES*$PER_PAGE timeout=${RUN_TIMEOUT}s"
 
 if command -v timeout >/dev/null 2>&1; then
     timeout --signal=TERM --kill-after=30 "${RUN_TIMEOUT}s" "${APPLY_CMD[@]}"

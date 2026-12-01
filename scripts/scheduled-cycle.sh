@@ -63,11 +63,12 @@ else
     echo "$(date -Is) dry-run: boost skipped"
 fi
 
+unset APPLY_LIMIT
+APPLY_ARGS=(--search "${SEARCH_QUERY:-Frontend разработчик}" \
+    --pages "${APPLY_PAGES:-40}" \
+    --per-page "${APPLY_PER_PAGE:-50}")
 run_stage apply /bin/bash "$SCRIPT_DIR/all-profiles.sh" apply "$APPLY_MODE" \
-    --search "${SEARCH_QUERY:-Frontend разработчик}" \
-    --limit "${APPLY_LIMIT:-10}" \
-    --pages "${APPLY_PAGES:-5}" \
-    --per-page "${APPLY_PER_PAGE:-50}" || FAILED=1
+    "${APPLY_ARGS[@]}" || FAILED=1
 
 # Reply polling and employer follow-ups cover every configured HH account.
 run_stage reply /bin/bash "$SCRIPT_DIR/all-profiles.sh" reply "$REPLY_MODE" \

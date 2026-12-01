@@ -3,7 +3,6 @@
     {
       "name": "frontend",
       "enabled": true,
-      "limit": 50,
       "pages": 40,
       "per_page": 50,
       "timeout": 14400

@@ -54,7 +54,6 @@ def test_admin_cron_configuration_is_persistent_and_requires_live_confirmation(
     settings.update({
         "mode": "live",
         "search_query": "React developer; $(touch /tmp/NO_HH_EXECUTION)",
-        "apply_limit": 7,
         "followups_enabled": True,
     })
     unconfirmed = client.put("/api/automation-settings", json={"settings": settings})
@@ -70,6 +69,7 @@ def test_admin_cron_configuration_is_persistent_and_requires_live_confirmation(
     env = tmp_path / "admin_automation.env"
     assert env.exists()
     assert "HH_AUTOMATION_MODE" in env.read_text(encoding="utf-8")
+    assert "APPLY_LIMIT" not in env.read_text(encoding="utf-8")
     assert "token" not in env.read_text(encoding="utf-8").lower()
     assert env.stat().st_mode & 0o077 == 0
 
@@ -81,7 +81,7 @@ def test_admin_cron_configuration_is_persistent_and_requires_live_confirmation(
     assert not Path("/tmp/NO_HH_EXECUTION").exists()
     persisted = client.get("/api/automation-settings")
     assert persisted.json()["source"] == "admin_override"
-    assert persisted.json()["settings"]["apply_limit"] == 7
+    assert "apply_limit" not in persisted.json()["settings"]
 
     invalid = client.put(
         "/api/automation-settings",
@@ -89,7 +89,7 @@ def test_admin_cron_configuration_is_persistent_and_requires_live_confirmation(
               "confirm_live": True},
     )
     assert invalid.status_code == 400
-    assert client.get("/api/automation-settings").json()["settings"]["apply_limit"] == 7
+    assert "apply_limit" not in client.get("/api/automation-settings").json()["settings"]
 
 
 def test_cron_override_can_switch_automation_off_without_modifying_dotenv(

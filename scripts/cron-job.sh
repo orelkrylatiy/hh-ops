@@ -71,9 +71,9 @@ echo "$(date -Is) starting job=$JOB mode=$MODE"
 
 case "$JOB" in
     apply)
+        unset APPLY_LIMIT
         bash "$SCRIPT_DIR/all-profiles.sh" apply "$MODE_FLAG" \
-            --limit "${APPLY_LIMIT:-100}" \
-            --pages "${APPLY_PAGES:-20}" \
+            --pages "${APPLY_PAGES:-40}" \
             --per-page "${APPLY_PER_PAGE:-50}"
         ;;
     reply)
