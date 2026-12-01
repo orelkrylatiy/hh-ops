@@ -97,34 +97,59 @@ def _run_kimi_api(
         "messages": [{"role": "user", "content": content}],
         "max_tokens": int(os.environ.get("HH_KIMI_MAX_TOKENS", "2048")),
         "temperature": 1.0,
-        "reasoning_effort": "high",
+        "reasoning_effort": os.environ.get("HH_KIMI_REASONING_EFFORT", "low").strip() or "low",
     }
-    request = urllib.request.Request(
-        f"{base_url}/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
-        method="POST",
-    )
+    request_body = json.dumps(payload).encode("utf-8")
     started = time.monotonic()
     operation = "image" if files else "text"
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        record_usage(
-            "kimi-http", model, started=started, operation=operation,
-            status="http_error", http_status=exc.code,
+    max_attempts = 3
+    retry_delays = (5.0, 15.0)
+    result = None
+    for attempt in range(max_attempts):
+        attempt_started = time.monotonic()
+        request = urllib.request.Request(
+            f"{base_url}/chat/completions",
+            data=request_body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
         )
-        logger.warning("Kimi API unavailable (HTTP %s); using OpenCode fallback", exc.code)
-        return None
-    except Exception as exc:  # noqa: BLE001
-        record_usage(
-            "kimi-http", model, started=started, operation=operation, status="request_error",
-        )
-        logger.warning("Kimi API request failed (%s); using OpenCode fallback", type(exc).__name__)
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            record_usage(
+                "kimi-http", model, started=attempt_started, operation=operation,
+                status="http_error", http_status=exc.code,
+            )
+            if exc.code == 429 and attempt < max_attempts - 1:
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    delay = float(retry_after) if retry_after else retry_delays[attempt]
+                except (TypeError, ValueError):
+                    delay = retry_delays[attempt]
+                delay = min(max(delay, 1.0), 60.0)
+                logger.warning(
+                    "Kimi API rate limited (HTTP 429); retry %d/%d in %.1fs",
+                    attempt + 1,
+                    max_attempts - 1,
+                    delay,
+                )
+                time.sleep(delay)
+                continue
+            logger.warning("Kimi API unavailable (HTTP %s); using OpenCode fallback", exc.code)
+            return None
+        except Exception as exc:  # noqa: BLE001
+            record_usage(
+                "kimi-http", model, started=started, operation=operation, status="request_error",
+            )
+            logger.warning("Kimi API request failed (%s); using OpenCode fallback", type(exc).__name__)
+            return None
+    if result is None:
+        logger.warning("Kimi API returned no response after retries; using OpenCode fallback")
         return None
 
     record_usage(
