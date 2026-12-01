@@ -48,6 +48,7 @@ _TELEGRAM_LINE_RE = re.compile(
 )
 _TELEGRAM_URL_RE = re.compile(r"(?i)https?://(?:www\.)?(?:t\.me|telegram\.me)/[a-z0-9_]{5,32}/?")
 _TELEGRAM_HANDLE_RE = re.compile(r"(?<![\w@])@[a-z0-9_]{5,32}\b", re.IGNORECASE)
+_PHONE_NUMBER_RE = re.compile(r"(?<!\w)\+?\d[\d ().-]{8,}\d(?!\w)")
 
 
 def normalize_telegram_url(value: str) -> str:
@@ -71,7 +72,18 @@ def resolve_contact_url(config: Any = None) -> str:
     return normalize_telegram_url(raw)
 
 
-def application_contact_line(contact_url: str = "") -> str:
+def resolve_contact_phone(config: Any = None) -> str:
+    contact = config.get("contact") if isinstance(config, dict) else None
+    if not isinstance(contact, dict):
+        return ""
+    return str(contact.get("phone") or "").strip()
+
+
+def application_contact_line(contact_url: str = "", phone: str = "") -> str:
+    if phone and contact_url:
+        return f"Связаться можно по телефону {phone} или в Telegram: {contact_url}"
+    if phone:
+        return f"Связаться можно по телефону {phone}"
     return f"Буду рад связаться и обсудить задачи в Telegram: {contact_url}" if contact_url else ""
 
 
@@ -99,7 +111,11 @@ def letter_quality_issues(text: str, contact_url: str = "") -> list[str]:
     return issues
 
 
-def append_application_contact(text: str, contact_url: str = "") -> str:
+def append_application_contact(
+    text: str,
+    contact_url: str = "",
+    phone: str = "",
+) -> str:
     """Append the verified contact deterministically, without trusting the model."""
     # The model can copy a stale Telegram contact from the resume despite the
     # prompt. Remove contact lines before adding exactly one verified contact.
@@ -108,12 +124,18 @@ def append_application_contact(text: str, contact_url: str = "") -> str:
         # Preserve experience sentences when a contact shares their line.
         sentences = re.split(r"(?<=[.!?])\s+", line.strip())
         clean_lines.append(
-            " ".join(sentence for sentence in sentences if not _TELEGRAM_LINE_RE.search(sentence))
+            " ".join(
+                sentence
+                for sentence in sentences
+                if not _TELEGRAM_LINE_RE.search(sentence)
+                and not _PHONE_NUMBER_RE.search(sentence)
+            )
         )
     letter = _TELEGRAM_URL_RE.sub("", "\n".join(clean_lines))
     letter = _TELEGRAM_HANDLE_RE.sub("", letter)
     letter = re.sub(r"\n{3,}", "\n\n", letter).strip()
-    return f"{letter}\n\n{application_contact_line(contact_url)}" if contact_url else letter
+    contact_line = application_contact_line(contact_url, phone)
+    return f"{letter}\n\n{contact_line}" if contact_line else letter
 
 
 @dataclass(frozen=True)
@@ -142,6 +164,9 @@ class ApplyVacanciesApplyFlowMixin:
 
     def _contact_url(self) -> str:
         return resolve_contact_url(getattr(self.tool, "config", None))
+
+    def _contact_phone(self) -> str:
+        return resolve_contact_phone(getattr(self.tool, "config", None))
 
     def _global_email_log(self) -> GlobalEmailSendLog:
         configured = os.environ.get("HH_EMAIL_LEDGER_PATH")
@@ -490,8 +515,11 @@ class ApplyVacanciesApplyFlowMixin:
                     profile=(
                         "ai-engineer"
                         if getattr(self, "resume_alias", "") == "ai-engineer"
+                        else "system-analyst"
+                        if "системный аналитик" in context.lower()
                         else "frontend-react"
                     ),
+                    instructions=getattr(self, "system_prompt", "") or "",
                 )
             except Exception as exc:
                 rejected_text = getattr(exc, "last_text", None)
@@ -542,7 +570,7 @@ class ApplyVacanciesApplyFlowMixin:
                 "сопроводительном письме",
             )
 
-        letter = append_application_contact(letter, self._contact_url())
+        letter = append_application_contact(letter, self._contact_url(), self._contact_phone())
         issues = letter_quality_issues(letter, self._contact_url())
         if issues:
             raise AIError("cover letter with contact failed quality checks: " + ", ".join(issues))

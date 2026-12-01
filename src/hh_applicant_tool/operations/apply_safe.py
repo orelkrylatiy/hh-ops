@@ -64,7 +64,7 @@ class Operation(BaseApplyOperation):
         letter = self.cover_letter.strip()
         if not letter:
             raise ValueError("cover-letter fallback rendered an empty message")
-        letter = append_application_contact(letter, self._contact_url())
+        letter = append_application_contact(letter, self._contact_url(), self._contact_phone())
         issues = letter_quality_issues(letter, self._contact_url())
         if issues:
             # fail-open: фолбэк остаётся последним шансом откликнуться,

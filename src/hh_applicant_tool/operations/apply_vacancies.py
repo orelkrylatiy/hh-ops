@@ -168,6 +168,7 @@ class Operation(
         "resume_alias",
         "resume_id",
         "right_lng",
+        "system_prompt",
         "salary",
         "schedule",
         "work_format",

@@ -26,6 +26,7 @@ class FrameworkWriter:
         employer_name: str,
         source_context: str,
         profile: str = "frontend-react",
+        instructions: str = "",
     ) -> CommunicationResult:
         return self._framework.generate(
             build_application_request(
@@ -33,6 +34,7 @@ class FrameworkWriter:
                 employer_name=employer_name,
                 source_context=source_context,
                 profile=profile,
+                instructions=instructions,
             )
         )
 

@@ -45,6 +45,10 @@ class ApplyVacanciesAIMixin:
     ) -> str:
         parts: list[str] = []
 
+        contact = getattr(self.tool, "config", {}).get("contact", {})
+        if isinstance(contact, dict) and (candidate_name := str(contact.get("name") or "").strip()):
+            parts.append(f"Имя кандидата: {candidate_name}")
+
         vacancy_id = vacancy.get("id")
         full_vacancy = self._get_full_vacancy(vacancy_id) if vacancy_id else vacancy
         employer = full_vacancy.get("employer") or vacancy.get("employer") or {}

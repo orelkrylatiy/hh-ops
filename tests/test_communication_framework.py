@@ -215,6 +215,38 @@ def test_application_request_uses_selected_profile_voice() -> None:
     assert request.voice.id == "maxim-ai-engineer"
 
 
+def test_system_analyst_application_uses_profile_prompt_and_short_interview_style() -> None:
+    instructions = "Письмо короткое, цель — собеседование."
+    request = build_application_request(
+        vacancy_name="Системный аналитик",
+        employer_name="Acme",
+        source_context="Системный аналитик. REST API, Kafka, PostgreSQL.",
+        instructions=instructions,
+    )
+
+    assert request.profile == "system-analyst"
+    assert request.voice.id == "system-analyst"
+    assert request.voice.typo_probability == 0.05
+    assert instructions in request.business_rules
+    package = CommunicationFramework().prepare(request)
+    assert "приглашение на собеседование" in package.messages[0]["content"]
+    assert "220-320 знаков" in package.messages[0]["content"]
+
+
+def test_system_analyst_salary_reply_uses_200k_orientation() -> None:
+    request = build_chat_reply_request(
+        context=["Работодатель: Какие зарплатные ожидания?"],
+        initiated_by_us=False,
+        vacancy_name="Системный аналитик",
+        employer_name="Acme",
+        latest_message_text="Какие зарплатные ожидания?",
+        resume_context="Системный аналитик, торговая платформа, REST API.",
+    )
+    package = CommunicationFramework().prepare(request)
+    assert "200 тыс. ₽" in package.messages[0]["content"]
+    assert "обсудить на созвоне" in package.messages[0]["content"]
+
+
 def test_live_worker_sends_framework_reply_without_legacy_ai() -> None:
     writer = Mock()
     writer.chat_reply.return_value = SimpleNamespace(
