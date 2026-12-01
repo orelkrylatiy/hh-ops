@@ -4,7 +4,6 @@
       "name": "ml-engineer",
       "resume_alias": "primary",
       "search": "ML-инженер",
-      "ai_filter": "heavy",
       "system_prompt": "prompts/cover_letter_ai_engineer.txt",
       "limit": 50,
       "pages": 40,
