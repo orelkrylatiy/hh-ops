@@ -523,8 +523,8 @@ mcp = ["mcp (>=1.0,<3)"]
 [package.source]
 type = "git"
 url = "https://github.com/orelkrylatiy/humanizer-framework.git"
-reference = "a527e45f7979a225b9f638bebbf18b4c8313af0a"
-resolved_reference = "a527e45f7979a225b9f638bebbf18b4c8313af0a"
+reference = "b02218ecca173393e525f0ec3ed545bbf6e4e60c"
+resolved_reference = "b02218ecca173393e525f0ec3ed545bbf6e4e60c"
 
 [[package]]
 name = "identify"
@@ -1827,4 +1827,4 @@ playwright = ["playwright"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "202b400dda82c253f44b2657308076c43e5c9d391346256c152138b9e41382c2"
+content-hash = "07568c8e78563635955521ea9304d1a0eb880360c5d14ad8878eb1a96cf24cc2"
