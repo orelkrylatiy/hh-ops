@@ -598,7 +598,10 @@ def test_captcha_requires_callback_and_does_not_repeat_rejected_image(monkeypatc
     monkeypatch.setattr(playwright.async_api,'async_playwright',Manager)
     image_path = tmp_path / 'captcha.png'
     monkeypatch.setattr(module,'save_captcha_image',Mock(return_value=image_path))
-    solver = Mock(return_value='автов ожидание')
+    def solver(_image, *, provider_sink):
+        provider_sink.append('kimi-http')
+        return 'автов ожидание'
+    solver = Mock(side_effect=solver)
     monkeypatch.setattr(module,'solve_captcha_with_opencode',solver)
     op = Operation()
     op.tool = SimpleNamespace(profile_id='test',session=SimpleNamespace(cookies=CookieJar(),proxies={},trust_env=False))
@@ -608,4 +611,5 @@ def test_captcha_requires_callback_and_does_not_repeat_rejected_image(monkeypatc
         assert page.press.await_count == 1
         import json
         assert json.loads(image_path.with_suffix('.json').read_text(encoding='utf-8'))['accepted'] is False
+        assert json.loads(image_path.with_suffix('.json').read_text(encoding='utf-8'))['provider'] == 'kimi-http'
     assert browser.close.await_count == 1

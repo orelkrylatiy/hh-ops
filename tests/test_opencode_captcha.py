@@ -40,9 +40,13 @@ def test_kimi_api_receives_image_and_returns_answer(tmp_path, monkeypatch) -> No
         lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("OpenCode should not run")),
     )
 
-    answer = opencode.run_opencode("Describe the image.", files=[image_path])
+    provider_used: list[str] = []
+    answer = opencode.run_opencode(
+        "Describe the image.", files=[image_path], provider_sink=provider_used
+    )
 
     assert answer == "A red square."
+    assert provider_used == ["kimi-http"]
     assert captured["url"] == "https://api.moonshot.ai/v1/chat/completions"
     assert captured["payload"]["model"] == "kimi-k3.1-pro"
     assert captured["payload"]["reasoning_effort"] == "low"
@@ -104,7 +108,9 @@ def test_kimi_api_failure_falls_back_to_opencode(monkeypatch) -> None:
 
     monkeypatch.setattr(opencode, "spawn_opencode", lambda *_args, **_kwargs: FakeProcess())
 
-    assert opencode.run_opencode("Reply.") == "OpenCode answer"
+    provider_used: list[str] = []
+    assert opencode.run_opencode("Reply.", provider_sink=provider_used) == "OpenCode answer"
+    assert provider_used == ["opencode-cli"]
 
 
 def test_opencode_captcha_preserves_cyrillic_phrase(tmp_path, monkeypatch) -> None:

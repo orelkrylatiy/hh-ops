@@ -717,15 +717,22 @@ class Operation(
                     logger.info("Снимок капчи сохранён: %s", image_path)
 
                     current_json = image_path.parent / "CURRENT.json"
-                    provider = "opencode"
+                    provider_used: list[str] = []
                     try:
                         captcha_text = await asyncio.to_thread(
-                            solve_captcha_with_opencode, current_json
+                            solve_captcha_with_opencode,
+                            current_json,
+                            provider_sink=provider_used,
                         )
+                        provider = provider_used[-1] if provider_used else "unknown"
                         if captcha_text:
-                            logger.info("CAPTCHA распознана через OpenCode")
+                            logger.info(
+                                "CAPTCHA распознана через %s",
+                                "Kimi API" if provider == "kimi-http" else "OpenCode",
+                            )
                     except Exception as ex:  # noqa: BLE001
-                        logger.warning("OpenCode CAPTCHA failed: %s", ex)
+                        provider = provider_used[-1] if provider_used else "unknown"
+                        logger.warning("CAPTCHA recognition failed via %s: %s", provider, ex)
                         captcha_text = ""
 
                     result_path = save_captcha_attempt_result(

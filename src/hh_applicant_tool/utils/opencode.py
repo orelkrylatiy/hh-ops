@@ -283,6 +283,7 @@ def run_opencode(
     timeout: float = 300,
     files: Sequence[str | Path] = (),
     standalone: bool = False,
+    provider_sink: list[str] | None = None,
 ) -> str:
     """Run OpenCode and return its textual answer for the caller to consume."""
     started_at = time.monotonic()
@@ -295,7 +296,11 @@ def run_opencode(
     )
     kimi_answer = _run_kimi_api(prompt, files=files, timeout=timeout)
     if kimi_answer is not None:
+        if provider_sink is not None:
+            provider_sink.append("kimi-http")
         return kimi_answer
+    if provider_sink is not None:
+        provider_sink.append("opencode-cli")
     cli_started = time.monotonic()
     # Do not claim a particular model if the launcher had multiple candidates.
     cli_model = models[0] if len(models) == 1 else None
@@ -408,7 +413,11 @@ def _completed_opencode_text(output: str) -> tuple[str, bool, list[str]]:
     return "".join(parts), complete, event_types[-20:]
 
 
-def solve_captcha_with_opencode(current_json: Path) -> str:
+def solve_captcha_with_opencode(
+    current_json: Path,
+    *,
+    provider_sink: list[str] | None = None,
+) -> str:
     """Ask OpenCode to inspect the image referenced by CURRENT.json."""
     metadata = json.loads(current_json.read_text(encoding="utf-8"))
     image_path = Path(metadata["image"])
@@ -442,6 +451,7 @@ def solve_captcha_with_opencode(current_json: Path) -> str:
             files=image_variants,
             timeout=timeout,
             standalone=True,
+            provider_sink=provider_sink,
         )
     except Exception as exc:
         logger.warning("OpenCode captcha model failed: model=%s error=%s", model, exc)
