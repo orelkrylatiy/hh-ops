@@ -667,11 +667,19 @@ class Operation(
                 page.on("request", record_request)
                 page.on("requestfailed", record_failure)
 
-                navigation_response = await page.goto(
-                    _captcha_browser_url(captcha_url),
-                    timeout=60000,
-                    wait_until="domcontentloaded",
-                )
+                from playwright.async_api import Error as BrowserError
+                for navigation_attempt in range(3):
+                    try:
+                        navigation_response = await page.goto(
+                            _captcha_browser_url(captcha_url),
+                            timeout=60000,
+                            wait_until="domcontentloaded",
+                        )
+                        break
+                    except BrowserError:
+                        if navigation_attempt == 2:
+                            raise RuntimeError("CAPTCHA navigation failed after 3 attempts") from None
+                        await asyncio.sleep(2 * (navigation_attempt + 1))
                 if navigation_response is not None and navigation_response.status >= 400:
                     raise RuntimeError(
                         "CAPTCHA navigation failed: "
@@ -703,7 +711,7 @@ class Operation(
                     # Re-resolve the image after loading: HH can replace the DOM node.
                     # Disable animations so layout transitions cannot stall capture.
                     img_bytes = await page.locator(self.SEL_CAPTCHA_IMAGE).screenshot(
-                        animations=disabled, timeout=20000,
+                        animations="disabled", timeout=20000,
                     )
                     image_digest = hashlib.sha256(img_bytes).hexdigest()
                     if image_digest in rejected_images:

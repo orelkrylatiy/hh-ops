@@ -582,6 +582,7 @@ def test_captcha_requires_callback_and_does_not_repeat_rejected_image(monkeypatc
     )
     errors = ['Неверный текст. Пожалуйста, повторите попытку.'] if outcome == 'incorrect_text' else []
     page.locator = lambda selector: SimpleNamespace(
+        screenshot=AsyncMock(return_value=b"image"),
         all_text_contents=AsyncMock(return_value=errors),
         is_visible=AsyncMock(return_value=outcome != 'error_page'),
     )
