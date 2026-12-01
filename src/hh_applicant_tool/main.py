@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import smtplib
+import socket
 import sqlite3
 import sys
 from collections.abc import Sequence
@@ -42,6 +43,7 @@ class _SocksSMTPSSL(smtplib.SMTP_SSL):
 
     def __init__(self, *args: Any, proxy: dict[str, Any] | None = None, **kwargs: Any) -> None:
         self._smtp_proxy = proxy or {}
+        kwargs.setdefault("timeout", 30)
         super().__init__(*args, **kwargs)
 
     def _get_socket(self, host: str, port: int, timeout: float) -> Any:
@@ -53,6 +55,8 @@ class _SocksSMTPSSL(smtplib.SMTP_SSL):
             username=self._smtp_proxy.get("username"),
             password=self._smtp_proxy.get("password"),
         )
+        if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:
+            timeout = socket.getdefaulttimeout()
         sock.settimeout(timeout)
         sock.connect((host, port))
         return self.context.wrap_socket(sock, server_hostname=host)
