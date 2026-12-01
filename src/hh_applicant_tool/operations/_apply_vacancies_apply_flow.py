@@ -833,6 +833,22 @@ class ApplyVacanciesApplyFlowMixin:
                 if self._should_skip_by_ai(vacancy, resume["id"]):
                     continue
 
+                # Always open the full HH vacancy card before attempting an application.
+                # If HH cannot provide it, ApiError is handled by the outer loop and
+                # the application is skipped rather than sent with search-snippet data.
+                vacancy_id = vacancy.get("id")
+                if not vacancy_id:
+                    logger.warning(
+                        "Не откликаюсь: у вакансии нет id для загрузки полной карточки: %s",
+                        vacancy.get("alternate_url", vacancy.get("name", "unknown")),
+                    )
+                    continue
+                self._get_full_vacancy(vacancy_id)
+                logger.info(
+                    "Полная карточка вакансии загружена перед откликом: %s",
+                    vacancy.get("alternate_url", vacancy_id),
+                )
+
                 employer_id = self._load_employer_contacts(
                     vacancy,
                     seen_employers,

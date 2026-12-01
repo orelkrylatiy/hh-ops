@@ -143,6 +143,7 @@ def _operation_for_resume(
     operation._init_ai_filter_for_resume = Mock()
     operation._get_vacancies = Mock(return_value=iter(vacancies))
     operation._save_vacancy_data = Mock()
+    operation._get_full_vacancy = Mock(return_value={})
     operation._should_skip_vacancy_basic = Mock(return_value=False)
     operation._should_skip_by_ai = Mock(return_value=False)
     operation._load_employer_contacts = Mock(return_value=None)
@@ -343,6 +344,34 @@ def test_max_responses_stops_after_successful_responses_only() -> None:
     assert operation.responses_sent == 1
     assert operation._send_vacancy_response.call_count == 2
     assert operation._send_vacancy_email_if_needed.call_count == 1
+
+
+def test_full_vacancy_details_are_loaded_before_each_response() -> None:
+    operation = _operation_for_resume(
+        [_vacancy("1"), _vacancy("2")],
+        [
+            VacancyResponseResult(should_continue=True, accepted=True),
+            VacancyResponseResult(should_continue=True, accepted=True),
+        ],
+        max_responses=None,
+    )
+    sequence: list[str] = []
+    operation._get_full_vacancy.side_effect = lambda vacancy_id: sequence.append(
+        f"details:{vacancy_id}"
+    )
+    operation._send_vacancy_response.side_effect = lambda vacancy, *_args, **_kwargs: (
+        sequence.append(f"response:{vacancy['id']}")
+        or VacancyResponseResult(should_continue=True, accepted=True)
+    )
+
+    operation._apply_resume(_resume(), {}, set())
+
+    assert sequence == [
+        "details:1",
+        "response:1",
+        "details:2",
+        "response:2",
+    ]
 
 
 def test_zero_max_responses_does_not_inspect_or_send_vacancies() -> None:
