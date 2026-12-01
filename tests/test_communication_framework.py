@@ -247,6 +247,19 @@ def test_system_analyst_salary_reply_uses_200k_orientation() -> None:
     assert "обсудить на созвоне" in package.messages[0]["content"]
 
 
+def test_system_analyst_unrelated_reply_does_not_receive_salary_orientation() -> None:
+    request = build_chat_reply_request(
+        context=["Работодатель: Работали с Kafka?"],
+        initiated_by_us=False,
+        vacancy_name="Системный аналитик",
+        employer_name="Acme",
+        latest_message_text="Работали с Kafka?",
+        resume_context="Системный аналитик, торговая платформа, REST API.",
+    )
+    package = CommunicationFramework().prepare(request)
+    assert "200 тыс. ₽" not in package.messages[0]["content"]
+
+
 def test_live_worker_sends_framework_reply_without_legacy_ai() -> None:
     writer = Mock()
     writer.chat_reply.return_value = SimpleNamespace(

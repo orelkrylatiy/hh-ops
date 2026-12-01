@@ -7,11 +7,18 @@ humanizer-framework/docs/TEMP_PROJECT_INTEGRATION_PLAN.md, section 9.
 
 from __future__ import annotations
 
+import re
+
 from humanizer_framework.models import CommunicationRequest, Message, VoiceProfile
 from humanizer_framework.presets import job_search_request
 
 APPLICANT_PREFIX = "Я: "
 EMPLOYER_PREFIX = "Работодатель: "
+_DIRECT_SALARY_QUESTION_RE = re.compile(
+    r"зарплат|оклад|доход|вилк|компенсац|вознагражден|оплат|денег|денежн.{0,12}ожидан|"
+    r"на какую сумму|сколько.{0,30}(?:хотите|рассчитываете|ожидаете)",
+    re.IGNORECASE,
+)
 
 # These rules are the actual system-level business constraints used by the
 # scheduled HH reply worker. Editing prompts/reply_employer.txt does not
@@ -183,7 +190,7 @@ def build_chat_reply_request(
             "При прямом вопросе называй нижнюю границу прямо; итог зависит от задач, "
             "формата и условий, подробности предложи обсудить на созвоне."
         ]
-        if is_system_analyst
+        if is_system_analyst and _DIRECT_SALARY_QUESTION_RE.search(latest_message_text)
         else []
     )
     return job_search_request(
