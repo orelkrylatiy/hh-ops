@@ -700,7 +700,11 @@ class Operation(
                         await page.reload(timeout=60000, wait_until="domcontentloaded")
                         continue
 
-                    img_bytes = await captcha_element.screenshot()
+                    # Re-resolve the image after loading: HH can replace the DOM node.
+                    # Disable animations so layout transitions cannot stall capture.
+                    img_bytes = await page.locator(self.SEL_CAPTCHA_IMAGE).screenshot(
+                        animations=disabled, timeout=20000,
+                    )
                     image_digest = hashlib.sha256(img_bytes).hexdigest()
                     if image_digest in rejected_images:
                         logger.warning(
