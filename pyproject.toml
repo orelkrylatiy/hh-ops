@@ -24,7 +24,7 @@ uvicorn = { extras = ["standard"], version = "^0.30.0", optional = true }
 # Communication layer (planner/policies/validators). Pin на commit: любое
 # изменение planner'а меняет исходящие тексты, обновление только явным bump.
 # Локальная разработка фреймворка: pip install -e ../humanizer-framework
-humanizer-framework = { git = "https://github.com/orelkrylatiy/humanizer-framework.git", rev = "a527e45f7979a225b9f638bebbf18b4c8313af0a" }
+humanizer-framework = { git = "https://github.com/orelkrylatiy/humanizer-framework.git", rev = "b02218ecca173393e525f0ec3ed545bbf6e4e60c" }
 # poetry add playwright --optional
 playwright = { version = "^1.57.0", optional = true }
 # Он не работает или устаревший
