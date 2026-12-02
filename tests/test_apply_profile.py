@@ -110,7 +110,7 @@ def test_main_runs_profile_lanes_with_alias_isolation(tmp_path, monkeypatch) -> 
     module = _load_module()
     lane_dir = tmp_path / "lanes"
     lane_dir.mkdir()
-    _write_lanes(lane_dir / "0555.json")
+    _write_lanes(lane_dir / "9999.json")
 
     calls: list[list[str]] = []
     monkeypatch.setenv("APPLY_LANES_DIR", str(lane_dir))
@@ -132,7 +132,7 @@ def test_main_runs_profile_lanes_with_alias_isolation(tmp_path, monkeypatch) -> 
     result = module.main(
         [
             "--profile",
-            "0555",
+            "9999",
             "--dry-run",
             "--limit",
             "100",
@@ -176,7 +176,7 @@ def test_main_skips_ai_lane_until_alias_exists(tmp_path, monkeypatch) -> None:
     module = _load_module()
     lane_dir = tmp_path / "lanes"
     lane_dir.mkdir()
-    _write_lanes(lane_dir / "0555.json")
+    _write_lanes(lane_dir / "9999.json")
 
     calls: list[list[str]] = []
     monkeypatch.setenv("APPLY_LANES_DIR", str(lane_dir))
@@ -192,7 +192,7 @@ def test_main_skips_ai_lane_until_alias_exists(tmp_path, monkeypatch) -> None:
         lambda command: calls.append(command) or 0,
     )
 
-    result = module.main(["--profile", "0555", "--dry-run"])
+    result = module.main(["--profile", "9999", "--dry-run"])
 
     assert result == 0
     assert len(calls) == 1

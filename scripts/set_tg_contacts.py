@@ -1,7 +1,7 @@
 """Уникальные TG-контакты по профилям: config.json + «О себе» в резюме.
 
 Usage:
-    .venv/Scripts/python.exe scripts/set_tg_contacts.py 5457=andeevwave 0056=... [--dry-run]
+    .venv/Scripts/python.exe scripts/set_tg_contacts.py <profile-id>=<telegram-handle> [--dry-run]
     .venv/Scripts/python.exe scripts/set_tg_contacts.py --check            # показать текущие TG
 
 Для каждого профиля:
@@ -187,7 +187,7 @@ def put_resume_tg(profile: str, old_url: str, new_url: str, dry: bool) -> bool |
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("pairs", nargs="*", help="профиль=handle, напр. 5457=andeevwave")
+    ap.add_argument("pairs", nargs="*", help="профиль=handle, например 0056=telegram_handle")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force-put", action="store_true",
                     help="даже при совпадении old==new прогнать PUT (холостое самотестирование)")

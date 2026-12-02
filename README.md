@@ -249,34 +249,7 @@ fail-closed и ничего автоматически не публикует.
 Alias хранится только в runtime `config/<profile>/config.json`; реальные HH
 resume IDs и персональные данные в Git не коммитятся.
 
-Новый вариант можно собрать из существующего HH-резюме, сохранив личные данные,
-образование, контакты и локацию из source resume:
-
-```bash
-./scripts/setup-ai-resume.sh --profile 0555 --dry-run
-./scripts/setup-ai-resume.sh --profile 0555 --live
-```
-
-Если для профиля `0555` создан локальный файл variant, он может находиться в
-`resumes/variants/0555-ai-engineer.toml`. Он позиционирует профиль как
-`AI Engineer / LLM Automation Engineer` на основе собственных AI/automation
-проектов и не подменяет предыдущую коммерческую компанию вымышленным AI-опытом.
-
-Scheduled apply проходит через `scripts/apply-profile.sh`. Если для профиля нет
-`rules/apply-lanes/<profile>.json`, выполняется ровно старый одиночный
-`apply.sh`. Для `0555` после появления alias `ai-engineer` включаются
-отдельные lanes:
-
-- frontend -> только `primary`;
-- `AI Engineer` -> только `ai-engineer`;
-- `LLM Engineer` -> только `ai-engineer`;
-- `AI автоматизация` -> только `ai-engineer`.
-
-Пока alias `ai-engineer` отсутствует, AI lanes fail-safe пропускаются. Для
-frontend lane alias `primary` может быть временно выведен только когда в
-аккаунте ровно одно опубликованное резюме. Если опубликованных резюме уже
-несколько, но alias не сохранён, apply останавливается fail-closed и не смешивает
-воронки.
+Новый вариант резюме можно подготовить командой `scripts/setup-ai-resume.sh`; укажите активный профиль и локальный файл варианта.
 
 ## Автоответы В Чатах
 
@@ -342,10 +315,10 @@ hh-applicant-tool --profile-id default manual-chats --resolve CHAT_ID
 Посмотреть накопившееся и пройтись вручную:
 
 ```bash
-hh-applicant-tool --profile-id 0555 vacancy-links             # сгруппированный список
-hh-applicant-tool --profile-id 0555 vacancy-links --kind form # только анкеты
-hh-applicant-tool --profile-id 0555 vacancy-links --csv > followups.csv
-hh-applicant-tool --profile-id 0555 vacancy-links --json      # для скриптов/агентов
+hh-applicant-tool --profile-id $PROFILE_ID vacancy-links             # сгруппированный список
+hh-applicant-tool --profile-id $PROFILE_ID vacancy-links --kind form # только анкеты
+hh-applicant-tool --profile-id $PROFILE_ID vacancy-links --csv > followups.csv
+hh-applicant-tool --profile-id $PROFILE_ID vacancy-links --json      # для скриптов/агентов
 ```
 
 Операция читает только локальную SQLite и не требует авторизации. В `ops/`-снапшоты эти данные по privacy-контракту не копируются.

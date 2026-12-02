@@ -83,7 +83,7 @@ Scheduled path не пытается интерактивно авторизов
 4. автообнаружение по `config/`;
 5. fallback `default`.
 
-`scripts/daily.sh` — единый one-shot entrypoint (boost + apply + reply) для всех аккаунтов сразу (`bash scripts/daily.sh --live --with-boost`, на Windows `daily.bat`) или для подмножества (`--profiles 0555 1206`). Он сам разрешает список профилей и делегирует каждую стадию в `all-profiles.sh`.
+`scripts/daily.sh` — единый one-shot entrypoint (boost + apply + reply) для всех аккаунтов сразу (`bash scripts/daily.sh --live --with-boost`, на Windows `daily.bat`) или для подмножества (`--profiles <profile-a> <profile-b>`). Он сам разрешает список профилей и делегирует каждую стадию в `all-profiles.sh`.
 
 По умолчанию:
 

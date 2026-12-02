@@ -12,7 +12,7 @@
 | `setup-ai-resume.sh` | dry-run/live создание AI resume variant |
 | `reply.sh` | до пяти ограниченных проходов по чатам |
 | `cleanup.sh` | очистка rejected/discard переговоров |
-| `daily.sh` | единый one-shot boost + apply + reply: все аккаунты или `--profiles 0555 1206` |
+| `daily.sh` | единый one-shot boost + apply + reply: все аккаунты или `--profiles <profile-a> <profile-b>` |
 | `all-profiles.sh` | запуск операции по всем профилям с per-profile lock |
 | `cron-job.sh` | safety gate `off/dry-run/live` для cron |
 | `setup-cron.sh` | установка канонического host-cron |
@@ -23,10 +23,10 @@
 
 Полный цикл на Linux: `bash scripts/daily.sh --dry-run`; после проверки
 `bash scripts/daily.sh --live --with-boost`. Для выбранных профилей:
-`bash scripts/daily.sh --live --profiles 0555 1206 --with-boost`.
+`bash scripts/daily.sh --live --profiles <profile-a> <profile-b> --with-boost`.
 
 В графической Linux-сессии браузеры профилей доступны через
-`python scripts/open_browsers.py 0555 1206 --config-dir ./config`.
+`python scripts/open_browsers.py <profile-a> <profile-b> --config-dir ./config`.
 
 Production использует только `crontab -> cron-job.sh -> all-profiles.sh`.
 Отдельных Python-daemon/systemd scheduler'ов нет, чтобы один аккаунт случайно
@@ -46,13 +46,13 @@ Production использует только `crontab -> cron-job.sh -> all-prof
 Preview создания:
 
 ```bash
-./scripts/setup-ai-resume.sh --profile 0555 --dry-run
+./scripts/setup-ai-resume.sh --profile <profile-id> --dry-run
 ```
 
 Live creation + publish:
 
 ```bash
-./scripts/setup-ai-resume.sh --profile 0555 --live
+./scripts/setup-ai-resume.sh --profile <profile-id> --live
 ```
 
 ## Чаты

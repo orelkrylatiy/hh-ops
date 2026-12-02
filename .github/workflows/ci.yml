@@ -273,10 +273,10 @@ jobs:
           chmod +x "$fake_resume_bin/hh-applicant-tool"
           variant_file="$(mktemp)"
           AI_RESUME_SETUP_ARGS="$setup_args" PATH="$fake_resume_bin:$PATH" \
-            bash scripts/setup-ai-resume.sh --profile 0555 --variant "$variant_file" --dry-run
+            bash scripts/setup-ai-resume.sh --profile 9999 --variant "$variant_file" --dry-run
           rm -f "$variant_file"
           grep -qx -- '--profile-id' "$setup_args"
-          grep -qx -- '0555' "$setup_args"
+          grep -qx -- '9999' "$setup_args"
           grep -qx -- 'create-resume-variant' "$setup_args"
           grep -qx -- '--alias' "$setup_args"
           grep -qx -- 'ai-engineer' "$setup_args"

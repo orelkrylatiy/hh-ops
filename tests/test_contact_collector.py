@@ -23,7 +23,7 @@ def test_extract_contacts_rejects_short_handles_and_non_phone_numbers() -> None:
 def test_contact_store_deduplicates_same_message_contact(tmp_path) -> None:
     store = EmployerContactStore(tmp_path / "profile.sqlite")
     fields = {
-        "profile_id": "5457",
+        "profile_id": "9999",
         "chat_id": "chat-1",
         "message_id": "message-1",
         "message_created_at": "2026-10-26T10:00:00+0500",
