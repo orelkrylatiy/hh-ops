@@ -26,6 +26,10 @@ def tracked_private(root: Path) -> list[str]:
 
 def is_private_path(name: str) -> bool:
     path = PurePosixPath(name)
+    if path.parent == PurePosixPath("ops/daily") and path.suffix == ".json":
+        return True
+    if name in {"ops/latest.json", "ops/runtime.json", "ops/llm-usage.json"}:
+        return True
     if (
         path.parent == PurePosixPath("docs/research")
         and path.name.startswith("resume-recruiter-review-")

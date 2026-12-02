@@ -22,6 +22,8 @@ def fixture(tmp_path):
     (upstream / "resumes/context/private.md").write_text("local document")
     (upstream / "docs/research").mkdir(parents=True)
     (upstream / "docs/research/resume-recruiter-review-private.md").write_text("private review")
+    (upstream / "ops/daily").mkdir(parents=True)
+    (upstream / "ops/daily/2026-12-01.json").write_text('{"profiles":{"account-id":{}}}')
     (upstream / "local.py").write_text("old\n")
     (upstream / "shared.py").write_text("base\n")
     git(upstream, "add", ".")
@@ -31,13 +33,14 @@ def fixture(tmp_path):
     git(local, "config", "user.name", "Test")
     git(local, "config", "user.email", "test@example.invalid")
     (upstream / ".gitignore").write_text(
-        "/resumes/context/*\n/docs/research/resume-recruiter-review-*.md\n"
+        "/resumes/context/*\n/docs/research/resume-recruiter-review-*.md\n/ops/daily/*.json\n"
     )
     git(
         upstream,
         "rm",
         "resumes/context/private.md",
         "docs/research/resume-recruiter-review-private.md",
+        "ops/daily/2026-12-01.json",
     )
     (upstream / "shared.py").write_text("upstream\n")
     git(upstream, "add", ".")
@@ -64,6 +67,7 @@ def test_update_preserves_local_changes_and_removed_private_document(tmp_path):
     assert (local / "resumes/context/private.md").read_text() == "local document"
     review = local / "docs/research/resume-recruiter-review-private.md"
     assert review.read_text() == "private review"
+    assert (local / "ops/daily/2026-12-01.json").read_text() == '{"profiles":{"account-id":{}}}'
     assert (local / ".env").read_text() == "secret"
     assert "private.md" not in git(local, "ls-files")
     assert "HH Ops VPS update" in git(local, "stash", "list")
@@ -82,3 +86,4 @@ def test_update_stops_on_conflict_without_dropping_stash(tmp_path):
     assert (local / "resumes/context/private.md").read_text() == "local document"
     review = local / "docs/research/resume-recruiter-review-private.md"
     assert review.read_text() == "private review"
+    assert (local / "ops/daily/2026-12-01.json").read_text() == '{"profiles":{"account-id":{}}}'
