@@ -6,18 +6,22 @@
   },
   "code_revision": "b0d207c595e7",
   "date": "2026-12-02",
-  "generated_at": "2026-12-02T07:00:11+03:00",
+  "generated_at": "2026-12-02T09:00:12+03:00",
   "logs": {
     "events": {},
     "files_by_source": {
       "cron": 1,
       "other": 6,
-      "profile": 12,
-      "wrapper": 18
+      "profile": 9,
+      "wrapper": 15
     },
-    "files_scanned": 37,
-    "levels": {},
-    "lines_for_day": 0
+    "files_scanned": 31,
+    "levels": {
+      "debug": 20,
+      "info": 4,
+      "warning": 3
+    },
+    "lines_for_day": 50
   },
   "privacy": {
     "aggregate_only": true,
@@ -96,7 +100,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 0
+          "started": 1
         },
         "reply": {
           "failed": 0,
@@ -132,7 +136,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 0
+          "started": 1
         },
         "reply": {
           "failed": 0,
@@ -168,7 +172,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 0
+          "started": 1
         },
         "reply": {
           "failed": 0,
@@ -204,7 +208,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 0
+          "started": 1
         },
         "reply": {
           "failed": 0,
@@ -229,7 +233,7 @@
     "reply_errors": 0,
     "reply_fallbacks": 0,
     "runs_failed": 0,
-    "runs_started": 0,
+    "runs_started": 4,
     "technical_event_occurrences": 0
   }
 }
