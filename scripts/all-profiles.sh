@@ -179,7 +179,7 @@ start_profile() {
 
         echo "[$(date '+%F %T')] HH_RUN_START profile=$profile command=$COMMAND mode=$RUN_MODE_MARKER"
         status=0
-        if [[ "$profile" == "2061" || "$profile" == "0637" || "$profile" == "8755" ]]; then
+        if [[ "$profile" == "2061" || "$profile" == "0637" ]]; then
             if ! /bin/bash "$SCRIPT_DIR/select-profile-proxy.sh" "$profile"; then
                 status=1
             fi

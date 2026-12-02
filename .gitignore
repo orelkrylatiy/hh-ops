@@ -118,6 +118,9 @@ prompts/*.local.md
 /resumes/context/*
 !/resumes/context/README.md
 
+# Персональные рекрутерские оценки резюме не публикуются.
+/docs/research/resume-recruiter-review-*.md
+
 Session.vim
 
 # Claude Code local settings

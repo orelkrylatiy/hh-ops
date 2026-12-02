@@ -17,8 +17,8 @@ batch-отклики с AI-сопроводительными письмами, 
 
 - **Profile (профиль)** — аккаунт HH: директория `%APPDATA%\hh-applicant-tool\<id>\`
   с `config.json` (токены HH + LLM-ключи), SQLite `data`, `cookies.txt`, `log.txt`.
-  Профили: `0555`, `1206`, `1558`, `5457`, `8755` (последний — без авторизации).
-  Выбор: `--profile-id 0555` / `HH_PROFILE_ID`.
+  Текущие VPS-профили: `0056`, `0058`, `1558`, `2061`, `0637` (точный список — `.profiles`).
+  Выбор: `--profile-id 0056` / `HH_PROFILE_ID`.
 - **HH_AUTOMATION_MODE** — главный предохранитель: `off` | `dry-run` | `live`
   (cron/автономка читает его; ручные скрипты `tmp/mass_apply/*.sh` — основной
   live-путь сейчас).
@@ -26,8 +26,8 @@ batch-отклики с AI-сопроводительными письмами, 
   `primary` (frontend) и `ai-engineer`; резюме между алиасами не смешиваются
   (fail-closed). Контекст кандидата для LLM: `resumes/context/<profile>/<alias>.md`.
 - **Apply lane (дорожка отклика)** — правило отклика по search-запросу на профиль:
-  `rules/apply-lanes/0555.json` (frontend-primary, ai-engineer, llm-engineer,
-  ai-automation: search / limit / pages / system_prompt / hard_filter_file).
+  `rules/apply-lanes/<profile>.json` задаёт search / limit / pages /
+  system_prompt / hard_filter_file для аккаунта.
 - **Hard filter** — regex-фильтр отсева вакансий до отклика: `rules/apply-hard-filter.regex`
   (junior, C++, PHP, 1С, …) и `rules/apply-ai-hard-filter.regex` (AI-воронка, без
   исключения Python).

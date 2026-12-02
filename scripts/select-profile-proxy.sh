@@ -4,7 +4,6 @@ set -euo pipefail
 PROFILE="${1:-}"
 case "$PROFILE" in
     0637) PORTS=(10920 10911) ;;
-    8755) PORTS=(10922 10911) ;;
     2061) PORTS=(10930 10931) ;;
     *) echo "Proxy selector is not configured for profile $PROFILE" >&2; exit 2 ;;
 esac

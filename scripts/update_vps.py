@@ -31,8 +31,20 @@ def paths(root: Path, *args: str) -> list[str]:
 
 def private_document(name: str) -> bool:
     # Preserve deleted local documents, not obsolete public monitoring JSON.
+    recruiter_review = name.startswith("docs/research/resume-recruiter-review-")
+    private_prefixes = (
+        "resumes/",
+        "config/",
+        "output/",
+        "backups/",
+        "logs/",
+        "docs/research/resume-recruiter-review-",
+    )
     return (
-        name.startswith(("resumes/", "config/", "output/", "backups/", "logs/"))
+        (
+            name.startswith(private_prefixes)
+            and (not recruiter_review or name.endswith(".md"))
+        )
         or name in {".env", ".profiles"}
         or name.startswith(".env.")
         or (name.startswith("prompts/") and name.endswith((".local.md", ".local.txt")))

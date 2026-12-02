@@ -26,6 +26,12 @@ def tracked_private(root: Path) -> list[str]:
 
 def is_private_path(name: str) -> bool:
     path = PurePosixPath(name)
+    if (
+        path.parent == PurePosixPath("docs/research")
+        and path.name.startswith("resume-recruiter-review-")
+        and path.suffix == ".md"
+    ):
+        return True
     if name in {"resumes/context/README.md", "config/.gitkeep", ".env.example"}:
         return False
     if name.startswith(
@@ -104,6 +110,7 @@ def selected_documents(root: Path, *, include_pdfs: bool) -> list[Path]:
             p for p in (root / folder).rglob("*")
             if p.suffix.lower() in suffixes and p.name != "README.md"
         )
+    candidates.extend((root / "docs/research").glob("resume-recruiter-review-*.md"))
     candidates.extend((root / "prompts").glob("*.local.txt"))
     candidates.extend((root / "prompts").glob("*.local.md"))
     if include_pdfs:

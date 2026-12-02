@@ -20,6 +20,8 @@ def fixture(tmp_path):
     git(upstream, "config", "user.email", "test@example.invalid")
     (upstream / "resumes/context").mkdir(parents=True)
     (upstream / "resumes/context/private.md").write_text("local document")
+    (upstream / "docs/research").mkdir(parents=True)
+    (upstream / "docs/research/resume-recruiter-review-private.md").write_text("private review")
     (upstream / "local.py").write_text("old\n")
     (upstream / "shared.py").write_text("base\n")
     git(upstream, "add", ".")
@@ -28,8 +30,15 @@ def fixture(tmp_path):
     git(tmp_path, "clone", str(upstream), str(local))
     git(local, "config", "user.name", "Test")
     git(local, "config", "user.email", "test@example.invalid")
-    (upstream / ".gitignore").write_text("/resumes/context/*\n")
-    git(upstream, "rm", "resumes/context/private.md")
+    (upstream / ".gitignore").write_text(
+        "/resumes/context/*\n/docs/research/resume-recruiter-review-*.md\n"
+    )
+    git(
+        upstream,
+        "rm",
+        "resumes/context/private.md",
+        "docs/research/resume-recruiter-review-private.md",
+    )
     (upstream / "shared.py").write_text("upstream\n")
     git(upstream, "add", ".")
     git(upstream, "commit", "-m", "new")
@@ -53,6 +62,8 @@ def test_update_preserves_local_changes_and_removed_private_document(tmp_path):
     assert git(local, "rev-parse", "HEAD") == git(upstream, "rev-parse", "HEAD")
     assert (local / "local.py").read_text() == "local edit\n"
     assert (local / "resumes/context/private.md").read_text() == "local document"
+    review = local / "docs/research/resume-recruiter-review-private.md"
+    assert review.read_text() == "private review"
     assert (local / ".env").read_text() == "secret"
     assert "private.md" not in git(local, "ls-files")
     assert "HH Ops VPS update" in git(local, "stash", "list")
@@ -69,3 +80,5 @@ def test_update_stops_on_conflict_without_dropping_stash(tmp_path):
     assert "HH Ops VPS update" in git(local, "stash", "list")
     assert "UU shared.py" in git(local, "status", "--short")
     assert (local / "resumes/context/private.md").read_text() == "local document"
+    review = local / "docs/research/resume-recruiter-review-private.md"
+    assert review.read_text() == "private review"

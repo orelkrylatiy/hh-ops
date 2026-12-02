@@ -16,7 +16,7 @@ OUT_ROOT = Path(__file__).resolve().parent.parent / "resumes" / "downloaded"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
-PROFILES = ["0056", "0555", "0639", "1206", "1558", "5457", "8755"]
+PROFILES = ["0056", "0058", "1558", "2061", "0637"]
 
 
 def get(session, url, token):

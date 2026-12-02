@@ -44,6 +44,23 @@ def test_untrack_preserves_local_file(tmp_path):
     assert "D\tresumes/context/private.md" in git(root, "diff", "--cached", "--name-status")
 
 
+def test_untrack_preserves_private_recruiter_review(tmp_path):
+    root = tmp_path / "source"
+    init(root)
+    review = root / "docs/research/resume-recruiter-review-private.md"
+    review.parent.mkdir(parents=True)
+    review.write_text("private review")
+    (root / ".gitignore").write_text("/docs/research/resume-recruiter-review-*.md\n")
+    git(root, "add", ".gitignore")
+    git(root, "add", "-f", str(review.relative_to(root)))
+    git(root, "commit", "-m", "fixture")
+    assert "docs/research/resume-recruiter-review-private.md" in run(root, "audit").stdout
+    result = run(root, "untrack")
+    assert result.returncode == 0, result.stderr
+    assert review.read_text() == "private review"
+    assert "resume-recruiter-review-private.md" not in git(root, "ls-files")
+
+
 def test_copy_requires_private_and_never_copies_credentials(tmp_path):
     source, dest = tmp_path / "source", tmp_path / "dest"
     init(source)
@@ -52,6 +69,9 @@ def test_copy_requires_private_and_never_copies_credentials(tmp_path):
     context = source / "resumes/context/private.md"
     context.parent.mkdir(parents=True)
     context.write_text("personal context")
+    review = source / "docs/research/resume-recruiter-review-private.md"
+    review.parent.mkdir(parents=True)
+    review.write_text("private review")
     (source / ".env").write_text("API_KEY=never-copy")
     (source / "resumes/context/link.md").symlink_to(source / ".env")
     bin_dir = tmp_path / "bin"
@@ -66,6 +86,8 @@ def test_copy_requires_private_and_never_copies_credentials(tmp_path):
     result = run(source, "copy", "--dest", str(dest), env=env)
     assert result.returncode == 0, result.stderr
     assert (dest / "resumes/context/private.md").read_text() == "personal context"
+    copied_review = dest / "docs/research/resume-recruiter-review-private.md"
+    assert copied_review.read_text() == "private review"
     assert not (dest / ".env").exists()
     assert not (dest / "resumes/context/link.md").exists()
     assert git(dest, "ls-files") == ""

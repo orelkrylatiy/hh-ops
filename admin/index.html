@@ -1261,7 +1261,7 @@ async function dashboard() {
       <td>${Number(resume.total_views) || 0}</td><td style="color:${Number(resume.new_views) > 0 ? 'var(--green)' : 'var(--text2)'}">${Number(resume.new_views) || 0}</td>
     </tr>`).join('') || `<tr class="empty-row"><td colspan="${isAllAccounts() ? 4 : 3}">В снимке нет резюме</td></tr>`;
 
-    const automationProfiles = new Set(['0056', '0555', '1206', '1558', '5457', '8755']);
+    const automationProfiles = new Set(['0056', '0058', '1558', '2061', '0637']);
     const accountMeta = new Map(accountSummaries.map(item => [item.profile, item]));
     const accountRows = (d.profile_totals || []).map(account => `<tr>
       <td><strong>${escapeHtml(account.profile)}</strong><br><small>${automationProfiles.has(account.profile) ? 'В автоцикле' : 'Выключен из автоцикла'}</small></td>
