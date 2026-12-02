@@ -1,0 +1,14 @@
+{
+  "lanes": [
+    {
+      "name": "system-analyst",
+      "enabled": true,
+      "resume_alias": "primary",
+      "search": "Системный аналитик",
+      "system_prompt": "prompts/cover_letter_system_analyst_0637.txt",
+      "pages": 40,
+      "per_page": 50,
+      "timeout": 14400
+    }
+  ]
+}
