@@ -45,7 +45,7 @@
     "urls_included": false,
     "vacancy_titles_included": false
   },
-  "profile_count": 6,
+  "profile_count": 5,
   "profiles": {
     "account-1e51b974f512dbad80a3": {
       "apply": {
@@ -68,42 +68,6 @@
       "runs": {
         "apply": {
           "failed": 4,
-          "skipped_busy": 0,
-          "started": 5
-        },
-        "boost": {
-          "failed": 0,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "reply": {
-          "failed": 0,
-          "skipped_busy": 0,
-          "started": 4
-        }
-      }
-    },
-    "account-1f2e3d68281dfa38b0e3": {
-      "apply": {
-        "ai_errors": 0,
-        "dry_run_planned": 0,
-        "quota_reached": 0,
-        "sent": 164
-      },
-      "reply": {
-        "candidates": 63,
-        "errors": 4,
-        "fallback": 0,
-        "ignored": 14,
-        "manual": 0,
-        "planned": 0,
-        "sent": 45,
-        "skipped": 0,
-        "stale": 0
-      },
-      "runs": {
-        "apply": {
-          "failed": 3,
           "skipped_busy": 0,
           "started": 5
         },

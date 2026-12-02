@@ -45,44 +45,8 @@
     "urls_included": false,
     "vacancy_titles_included": false
   },
-  "profile_count": 10,
+  "profile_count": 5,
   "profiles": {
-    "account-03d5583c463f4d87db35": {
-      "apply": {
-        "ai_errors": 0,
-        "dry_run_planned": 0,
-        "quota_reached": 0,
-        "sent": 100
-      },
-      "reply": {
-        "candidates": 47,
-        "errors": 0,
-        "fallback": 0,
-        "ignored": 11,
-        "manual": 7,
-        "planned": 0,
-        "sent": 29,
-        "skipped": 0,
-        "stale": 0
-      },
-      "runs": {
-        "apply": {
-          "failed": 1,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "boost": {
-          "failed": 0,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "reply": {
-          "failed": 1,
-          "skipped_busy": 0,
-          "started": 3
-        }
-      }
-    },
     "account-1e51b974f512dbad80a3": {
       "apply": {
         "ai_errors": 0,
@@ -104,42 +68,6 @@
       "runs": {
         "apply": {
           "failed": 2,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "boost": {
-          "failed": 0,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "reply": {
-          "failed": 1,
-          "skipped_busy": 0,
-          "started": 3
-        }
-      }
-    },
-    "account-1f2e3d68281dfa38b0e3": {
-      "apply": {
-        "ai_errors": 0,
-        "dry_run_planned": 0,
-        "quota_reached": 0,
-        "sent": 52
-      },
-      "reply": {
-        "candidates": 96,
-        "errors": 0,
-        "fallback": 0,
-        "ignored": 0,
-        "manual": 24,
-        "planned": 0,
-        "sent": 72,
-        "skipped": 0,
-        "stale": 0
-      },
-      "runs": {
-        "apply": {
-          "failed": 3,
           "skipped_busy": 0,
           "started": 3
         },
@@ -294,114 +222,6 @@
         },
         "reply": {
           "failed": 1,
-          "skipped_busy": 0,
-          "started": 3
-        }
-      }
-    },
-    "account-c2999acaf5b46369d64c": {
-      "apply": {
-        "ai_errors": 0,
-        "dry_run_planned": 0,
-        "quota_reached": 0,
-        "sent": 0
-      },
-      "reply": {
-        "candidates": 74,
-        "errors": 0,
-        "fallback": 0,
-        "ignored": 53,
-        "manual": 0,
-        "planned": 0,
-        "sent": 21,
-        "skipped": 0,
-        "stale": 0
-      },
-      "runs": {
-        "apply": {
-          "failed": 3,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "boost": {
-          "failed": 0,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "reply": {
-          "failed": 1,
-          "skipped_busy": 0,
-          "started": 3
-        }
-      }
-    },
-    "account-c99fc9c7c3d49321031b": {
-      "apply": {
-        "ai_errors": 0,
-        "dry_run_planned": 0,
-        "quota_reached": 0,
-        "sent": 69
-      },
-      "reply": {
-        "candidates": 56,
-        "errors": 0,
-        "fallback": 0,
-        "ignored": 23,
-        "manual": 12,
-        "planned": 0,
-        "sent": 21,
-        "skipped": 0,
-        "stale": 0
-      },
-      "runs": {
-        "apply": {
-          "failed": 0,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "boost": {
-          "failed": 0,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "reply": {
-          "failed": 1,
-          "skipped_busy": 0,
-          "started": 3
-        }
-      }
-    },
-    "account-cf2988c581ccc958a634": {
-      "apply": {
-        "ai_errors": 0,
-        "dry_run_planned": 0,
-        "quota_reached": 0,
-        "sent": 0
-      },
-      "reply": {
-        "candidates": 0,
-        "errors": 0,
-        "fallback": 0,
-        "ignored": 0,
-        "manual": 0,
-        "planned": 0,
-        "sent": 0,
-        "skipped": 0,
-        "stale": 0
-      },
-      "runs": {
-        "apply": {
-          "failed": 3,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "boost": {
-          "failed": 3,
-          "skipped_busy": 0,
-          "started": 3
-        },
-        "reply": {
-          "failed": 3,
           "skipped_busy": 0,
           "started": 3
         }
