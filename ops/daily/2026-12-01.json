@@ -4,9 +4,9 @@
     "captcha_required": 0,
     "quota_reached": 0
   },
-  "code_revision": "b0d207c595e7",
+  "code_revision": "48dca2148710",
   "date": "2026-12-01",
-  "generated_at": "2026-12-02T09:00:10+03:00",
+  "generated_at": "2026-12-02T11:00:09+03:00",
   "logs": {
     "events": {
       "captcha_failed": 16,
