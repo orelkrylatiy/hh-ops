@@ -1,128 +1,15 @@
 {
-  "generated_at": "2026-12-02T01:00:32.226790+03:00",
+  "generated_at": "2026-12-02T03:03:08.381913+03:00",
   "period_timezone": "UTC",
   "source_exists": {
     "hh_ops": true,
     "humanizer": true
   },
   "diagnostics_days_1": {
-    "generation_status": {
-      "success": 1365,
-      "error": 13
-    },
-    "provider_attempts": {
-      "deepseek-http": {
-        "success": 1608
-      }
-    }
+    "generation_status": {},
+    "provider_attempts": {}
   },
-  "days_1": [
-    {
-      "provider": "deepseek-http",
-      "model": "deepseek-flash",
-      "operation": "humanizer",
-      "requests": 1608.0,
-      "errors": 0.0,
-      "usage_known": 1608.0,
-      "input_tokens": 5519133.0,
-      "output_tokens": 133548.0,
-      "reasoning_tokens": 0.0,
-      "total_tokens": 5652681.0,
-      "cached_tokens": 4088575.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 0.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    },
-    {
-      "provider": "kimi-http",
-      "model": "kimi-k3.1-pro",
-      "operation": "image",
-      "requests": 458.0,
-      "errors": 49.0,
-      "usage_known": 407.0,
-      "input_tokens": 1044362.0,
-      "output_tokens": 248148.0,
-      "reasoning_tokens": 239574.0,
-      "total_tokens": 1292510.0,
-      "cached_tokens": 60945.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 0.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    },
-    {
-      "provider": "opencode-cli",
-      "model": "other",
-      "operation": "image",
-      "requests": 51.0,
-      "errors": 1.0,
-      "usage_known": 50.0,
-      "input_tokens": 155800.0,
-      "output_tokens": 598.0,
-      "reasoning_tokens": 39302.0,
-      "total_tokens": 156398.0,
-      "cached_tokens": 0.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 50.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    },
-    {
-      "provider": "opencode-cli",
-      "model": "other",
-      "operation": "text",
-      "requests": 2.0,
-      "errors": 0.0,
-      "usage_known": 0.0,
-      "input_tokens": 0.0,
-      "output_tokens": 0.0,
-      "reasoning_tokens": 0.0,
-      "total_tokens": 0.0,
-      "cached_tokens": 0.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 0.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    },
-    {
-      "provider": "other",
-      "model": "other",
-      "operation": "humanizer",
-      "requests": 3.0,
-      "errors": 2.0,
-      "usage_known": 0.0,
-      "input_tokens": 0.0,
-      "output_tokens": 0.0,
-      "reasoning_tokens": 0.0,
-      "total_tokens": 0.0,
-      "cached_tokens": 0.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 0.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    }
-  ],
+  "days_1": [],
   "days_7": [
     {
       "provider": "deepseek-http",
