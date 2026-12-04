@@ -1,86 +1,15 @@
 {
-  "generated_at": "2026-12-04T01:00:17.425205+03:00",
+  "generated_at": "2026-12-04T03:00:10.505430+03:00",
   "period_timezone": "UTC",
   "source_exists": {
     "hh_ops": true,
     "humanizer": true
   },
   "diagnostics_days_1": {
-    "generation_status": {
-      "success": 546,
-      "error": 6
-    },
-    "provider_attempts": {
-      "deepseek-http": {
-        "success": 639
-      }
-    }
+    "generation_status": {},
+    "provider_attempts": {}
   },
-  "days_1": [
-    {
-      "provider": "deepseek-http",
-      "model": "deepseek-flash",
-      "operation": "humanizer",
-      "requests": 639.0,
-      "errors": 0.0,
-      "usage_known": 639.0,
-      "input_tokens": 2302409.0,
-      "output_tokens": 50996.0,
-      "reasoning_tokens": 0.0,
-      "total_tokens": 2353405.0,
-      "cached_tokens": 1811072.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 0.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    },
-    {
-      "provider": "kimi-http",
-      "model": "kimi-k3.1-pro",
-      "operation": "image",
-      "requests": 3.0,
-      "errors": 0.0,
-      "usage_known": 3.0,
-      "input_tokens": 7698.0,
-      "output_tokens": 589.0,
-      "reasoning_tokens": 523.0,
-      "total_tokens": 8287.0,
-      "cached_tokens": 0.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 0.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    },
-    {
-      "provider": "opencode-cli",
-      "model": "other",
-      "operation": "image",
-      "requests": 61.0,
-      "errors": 6.0,
-      "usage_known": 55.0,
-      "input_tokens": 171380.0,
-      "output_tokens": 657.0,
-      "reasoning_tokens": 33897.0,
-      "total_tokens": 172037.0,
-      "cached_tokens": 0.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 55.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    }
-  ],
+  "days_1": [],
   "days_7": [
     {
       "provider": "deepseek-http",
