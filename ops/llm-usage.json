@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T11:00:11.852450+03:00",
+  "generated_at": "2026-12-04T13:00:15.671570+03:00",
   "period_timezone": "UTC",
   "source_exists": {
     "hh_ops": true,
@@ -7,12 +7,12 @@
   },
   "diagnostics_days_1": {
     "generation_status": {
-      "success": 194,
-      "error": 6
+      "success": 224,
+      "error": 7
     },
     "provider_attempts": {
       "deepseek-http": {
-        "success": 232
+        "success": 266
       }
     }
   },
@@ -21,14 +21,14 @@
       "provider": "deepseek-http",
       "model": "deepseek-flash",
       "operation": "humanizer",
-      "requests": 232.0,
+      "requests": 266.0,
       "errors": 0.0,
-      "usage_known": 232.0,
-      "input_tokens": 863263.0,
-      "output_tokens": 23187.0,
+      "usage_known": 266.0,
+      "input_tokens": 980570.0,
+      "output_tokens": 24236.0,
       "reasoning_tokens": 0.0,
-      "total_tokens": 886450.0,
-      "cached_tokens": 665472.0,
+      "total_tokens": 1004806.0,
+      "cached_tokens": 759552.0,
       "cache_read_input_tokens": 0.0,
       "cache_creation_input_tokens": 0.0,
       "reported_cost_usd": 0.0,
@@ -65,14 +65,14 @@
       "provider": "deepseek-http",
       "model": "deepseek-flash",
       "operation": "humanizer",
-      "requests": 3437.0,
+      "requests": 3471.0,
       "errors": 39.0,
-      "usage_known": 3398.0,
-      "input_tokens": 11698245.0,
-      "output_tokens": 273121.0,
+      "usage_known": 3432.0,
+      "input_tokens": 11815552.0,
+      "output_tokens": 274170.0,
       "reasoning_tokens": 0.0,
-      "total_tokens": 11971366.0,
-      "cached_tokens": 8889596.0,
+      "total_tokens": 12089722.0,
+      "cached_tokens": 8983676.0,
       "cache_read_input_tokens": 0.0,
       "cache_creation_input_tokens": 0.0,
       "reported_cost_usd": 0.0,
@@ -277,14 +277,14 @@
       "provider": "deepseek-http",
       "model": "deepseek-flash",
       "operation": "humanizer",
-      "requests": 3437.0,
+      "requests": 3471.0,
       "errors": 39.0,
-      "usage_known": 3398.0,
-      "input_tokens": 11698245.0,
-      "output_tokens": 273121.0,
+      "usage_known": 3432.0,
+      "input_tokens": 11815552.0,
+      "output_tokens": 274170.0,
       "reasoning_tokens": 0.0,
-      "total_tokens": 11971366.0,
-      "cached_tokens": 8889596.0,
+      "total_tokens": 12089722.0,
+      "cached_tokens": 8983676.0,
       "cache_read_input_tokens": 0.0,
       "cache_creation_input_tokens": 0.0,
       "reported_cost_usd": 0.0,
