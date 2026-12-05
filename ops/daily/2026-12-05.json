@@ -6,7 +6,7 @@
   },
   "code_revision": "48dca2148710",
   "date": "2026-12-05",
-  "generated_at": "2026-12-05T11:00:11+03:00",
+  "generated_at": "2026-12-05T13:00:14+03:00",
   "logs": {
     "events": {
       "rate_limit": 2,
@@ -20,12 +20,12 @@
     },
     "files_scanned": 35,
     "levels": {
-      "debug": 8521,
+      "debug": 12002,
       "error": 3,
-      "info": 2386,
-      "warning": 1846
+      "info": 3615,
+      "warning": 3010
     },
-    "lines_for_day": 12967
+    "lines_for_day": 18841
   },
   "privacy": {
     "aggregate_only": true,
@@ -49,13 +49,13 @@
         "sent": 48
       },
       "reply": {
-        "candidates": 45,
+        "candidates": 75,
         "errors": 1,
         "fallback": 0,
         "ignored": 0,
         "manual": 0,
         "planned": 0,
-        "sent": 31,
+        "sent": 61,
         "skipped": 13,
         "stale": 0
       },
@@ -85,13 +85,13 @@
         "sent": 9
       },
       "reply": {
-        "candidates": 40,
+        "candidates": 44,
         "errors": 0,
         "fallback": 0,
         "ignored": 0,
         "manual": 0,
         "planned": 0,
-        "sent": 22,
+        "sent": 26,
         "skipped": 18,
         "stale": 0
       },
@@ -121,13 +121,13 @@
         "sent": 15
       },
       "reply": {
-        "candidates": 29,
+        "candidates": 39,
         "errors": 0,
         "fallback": 0,
-        "ignored": 12,
+        "ignored": 20,
         "manual": 0,
         "planned": 0,
-        "sent": 12,
+        "sent": 14,
         "skipped": 5,
         "stale": 0
       },
@@ -157,11 +157,11 @@
         "sent": 0
       },
       "reply": {
-        "candidates": 9,
+        "candidates": 15,
         "errors": 0,
         "fallback": 0,
-        "ignored": 6,
-        "manual": 3,
+        "ignored": 10,
+        "manual": 5,
         "planned": 0,
         "sent": 0,
         "skipped": 0,
@@ -228,12 +228,12 @@
     "application_ai_errors": 0,
     "applications_dry_run_planned": 0,
     "applications_sent": 74,
-    "replies_ignored": 18,
-    "replies_manual": 3,
+    "replies_ignored": 30,
+    "replies_manual": 5,
     "replies_planned": 0,
-    "replies_sent": 68,
+    "replies_sent": 104,
     "replies_stale": 0,
-    "reply_candidates": 127,
+    "reply_candidates": 177,
     "reply_errors": 1,
     "reply_fallbacks": 0,
     "runs_failed": 3,
