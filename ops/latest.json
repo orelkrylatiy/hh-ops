@@ -2,16 +2,13 @@
   "apply_events": {
     "captcha_failed": 0,
     "captcha_required": 0,
-    "quota_reached": 3
+    "quota_reached": 0
   },
   "code_revision": "48dca2148710",
-  "date": "2026-12-05",
-  "generated_at": "2026-12-05T23:00:15+03:00",
+  "date": "2026-12-06",
+  "generated_at": "2026-12-06T01:00:10+03:00",
   "logs": {
-    "events": {
-      "rate_limit": 8,
-      "timeout": 55
-    },
+    "events": {},
     "files_by_source": {
       "cron": 1,
       "other": 6,
@@ -19,13 +16,8 @@
       "wrapper": 15
     },
     "files_scanned": 35,
-    "levels": {
-      "debug": 37669,
-      "error": 3,
-      "info": 11176,
-      "warning": 9216
-    },
-    "lines_for_day": 58534
+    "levels": {},
+    "lines_for_day": 0
   },
   "privacy": {
     "aggregate_only": true,
@@ -45,35 +37,35 @@
       "apply": {
         "ai_errors": 0,
         "dry_run_planned": 0,
-        "quota_reached": 3,
-        "sent": 74
+        "quota_reached": 0,
+        "sent": 0
       },
       "reply": {
-        "candidates": 170,
-        "errors": 1,
+        "candidates": 0,
+        "errors": 0,
         "fallback": 0,
         "ignored": 0,
-        "manual": 28,
+        "manual": 0,
         "planned": 0,
-        "sent": 128,
-        "skipped": 13,
+        "sent": 0,
+        "skipped": 0,
         "stale": 0
       },
       "runs": {
         "apply": {
-          "failed": 1,
+          "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "reply": {
-          "failed": 1,
+          "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         }
       }
     },
@@ -82,34 +74,34 @@
         "ai_errors": 0,
         "dry_run_planned": 0,
         "quota_reached": 0,
-        "sent": 9
+        "sent": 0
       },
       "reply": {
-        "candidates": 54,
+        "candidates": 0,
         "errors": 0,
         "fallback": 0,
         "ignored": 0,
         "manual": 0,
         "planned": 0,
-        "sent": 35,
-        "skipped": 19,
+        "sent": 0,
+        "skipped": 0,
         "stale": 0
       },
       "runs": {
         "apply": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "reply": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         }
       }
     },
@@ -118,34 +110,34 @@
         "ai_errors": 0,
         "dry_run_planned": 0,
         "quota_reached": 0,
-        "sent": 16
+        "sent": 0
       },
       "reply": {
-        "candidates": 77,
+        "candidates": 0,
         "errors": 0,
         "fallback": 0,
-        "ignored": 55,
+        "ignored": 0,
         "manual": 0,
         "planned": 0,
-        "sent": 17,
-        "skipped": 5,
+        "sent": 0,
+        "skipped": 0,
         "stale": 0
       },
       "runs": {
         "apply": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "reply": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         }
       }
     },
@@ -157,31 +149,31 @@
         "sent": 0
       },
       "reply": {
-        "candidates": 50,
+        "candidates": 0,
         "errors": 0,
         "fallback": 0,
-        "ignored": 32,
-        "manual": 16,
+        "ignored": 0,
+        "manual": 0,
         "planned": 0,
-        "sent": 2,
+        "sent": 0,
         "skipped": 0,
         "stale": 0
       },
       "runs": {
         "apply": {
-          "failed": 1,
+          "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "boost": {
-          "failed": 2,
+          "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "reply": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         }
       }
     },
@@ -190,34 +182,34 @@
         "ai_errors": 0,
         "dry_run_planned": 0,
         "quota_reached": 0,
-        "sent": 2
+        "sent": 0
       },
       "reply": {
-        "candidates": 15,
+        "candidates": 0,
         "errors": 0,
         "fallback": 0,
         "ignored": 0,
         "manual": 0,
         "planned": 0,
-        "sent": 14,
-        "skipped": 1,
+        "sent": 0,
+        "skipped": 0,
         "stale": 0
       },
       "runs": {
         "apply": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         },
         "reply": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 3
+          "started": 0
         }
       }
     }
@@ -227,17 +219,17 @@
   "totals": {
     "application_ai_errors": 0,
     "applications_dry_run_planned": 0,
-    "applications_sent": 101,
-    "replies_ignored": 87,
-    "replies_manual": 44,
+    "applications_sent": 0,
+    "replies_ignored": 0,
+    "replies_manual": 0,
     "replies_planned": 0,
-    "replies_sent": 196,
+    "replies_sent": 0,
     "replies_stale": 0,
-    "reply_candidates": 366,
-    "reply_errors": 1,
+    "reply_candidates": 0,
+    "reply_errors": 0,
     "reply_fallbacks": 0,
-    "runs_failed": 5,
-    "runs_started": 45,
-    "technical_event_occurrences": 63
+    "runs_failed": 0,
+    "runs_started": 0,
+    "technical_event_occurrences": 0
   }
 }
