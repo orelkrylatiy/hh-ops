@@ -6,7 +6,7 @@
   },
   "code_revision": "361421b2ba99",
   "date": "2026-12-06",
-  "generated_at": "2026-12-06T17:00:15+03:00",
+  "generated_at": "2026-12-06T19:00:14+03:00",
   "logs": {
     "events": {
       "captcha_failed": 2,
@@ -22,12 +22,12 @@
     },
     "files_scanned": 36,
     "levels": {
-      "debug": 22091,
+      "debug": 25386,
       "error": 8,
-      "info": 6767,
-      "warning": 5596
+      "info": 7901,
+      "warning": 6708
     },
-    "lines_for_day": 34799
+    "lines_for_day": 40340
   },
   "privacy": {
     "aggregate_only": true,
@@ -51,13 +51,13 @@
         "sent": 95
       },
       "reply": {
-        "candidates": 99,
+        "candidates": 118,
         "errors": 5,
-        "fallback": 4,
-        "ignored": 28,
-        "manual": 24,
+        "fallback": 7,
+        "ignored": 34,
+        "manual": 30,
         "planned": 0,
-        "sent": 34,
+        "sent": 41,
         "skipped": 8,
         "stale": 0
       },
@@ -123,13 +123,13 @@
         "sent": 1
       },
       "reply": {
-        "candidates": 28,
+        "candidates": 34,
         "errors": 0,
         "fallback": 0,
-        "ignored": 20,
+        "ignored": 24,
         "manual": 0,
         "planned": 0,
-        "sent": 8,
+        "sent": 10,
         "skipped": 0,
         "stale": 0
       },
@@ -159,11 +159,11 @@
         "sent": 0
       },
       "reply": {
-        "candidates": 31,
+        "candidates": 37,
         "errors": 0,
         "fallback": 0,
-        "ignored": 20,
-        "manual": 10,
+        "ignored": 24,
+        "manual": 12,
         "planned": 0,
         "sent": 1,
         "skipped": 0,
@@ -230,14 +230,14 @@
     "application_ai_errors": 0,
     "applications_dry_run_planned": 0,
     "applications_sent": 96,
-    "replies_ignored": 68,
-    "replies_manual": 34,
+    "replies_ignored": 82,
+    "replies_manual": 42,
     "replies_planned": 0,
-    "replies_sent": 65,
+    "replies_sent": 74,
     "replies_stale": 0,
-    "reply_candidates": 181,
+    "reply_candidates": 212,
     "reply_errors": 5,
-    "reply_fallbacks": 4,
+    "reply_fallbacks": 7,
     "runs_failed": 5,
     "runs_started": 30,
     "technical_event_occurrences": 55
