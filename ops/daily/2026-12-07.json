@@ -1,0 +1,235 @@
+{
+  "apply_events": {
+    "captcha_failed": 0,
+    "captcha_required": 0,
+    "quota_reached": 0
+  },
+  "code_revision": "361421b2ba99",
+  "date": "2026-12-07",
+  "generated_at": "2026-12-07T01:00:10+03:00",
+  "logs": {
+    "events": {},
+    "files_by_source": {
+      "cron": 1,
+      "other": 6,
+      "profile": 14,
+      "wrapper": 15
+    },
+    "files_scanned": 36,
+    "levels": {},
+    "lines_for_day": 0
+  },
+  "privacy": {
+    "aggregate_only": true,
+    "chat_text_included": false,
+    "employer_names_included": false,
+    "ids_included": false,
+    "profile_identifiers_included": false,
+    "raw_log_lines_included": false,
+    "secrets_included": false,
+    "stable_pseudonyms_included": true,
+    "urls_included": false,
+    "vacancy_titles_included": false
+  },
+  "profile_count": 5,
+  "profiles": {
+    "account-1e51b974f512dbad80a3": {
+      "apply": {
+        "ai_errors": 0,
+        "dry_run_planned": 0,
+        "quota_reached": 0,
+        "sent": 0
+      },
+      "reply": {
+        "candidates": 0,
+        "errors": 0,
+        "fallback": 0,
+        "ignored": 0,
+        "manual": 0,
+        "planned": 0,
+        "sent": 0,
+        "skipped": 0,
+        "stale": 0
+      },
+      "runs": {
+        "apply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "boost": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "reply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        }
+      }
+    },
+    "account-366543726a56444fa6b7": {
+      "apply": {
+        "ai_errors": 0,
+        "dry_run_planned": 0,
+        "quota_reached": 0,
+        "sent": 0
+      },
+      "reply": {
+        "candidates": 0,
+        "errors": 0,
+        "fallback": 0,
+        "ignored": 0,
+        "manual": 0,
+        "planned": 0,
+        "sent": 0,
+        "skipped": 0,
+        "stale": 0
+      },
+      "runs": {
+        "apply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "boost": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "reply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        }
+      }
+    },
+    "account-4cc5c1b5db9c0e760594": {
+      "apply": {
+        "ai_errors": 0,
+        "dry_run_planned": 0,
+        "quota_reached": 0,
+        "sent": 0
+      },
+      "reply": {
+        "candidates": 0,
+        "errors": 0,
+        "fallback": 0,
+        "ignored": 0,
+        "manual": 0,
+        "planned": 0,
+        "sent": 0,
+        "skipped": 0,
+        "stale": 0
+      },
+      "runs": {
+        "apply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "boost": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "reply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        }
+      }
+    },
+    "account-565648ecf5e70ff30531": {
+      "apply": {
+        "ai_errors": 0,
+        "dry_run_planned": 0,
+        "quota_reached": 0,
+        "sent": 0
+      },
+      "reply": {
+        "candidates": 0,
+        "errors": 0,
+        "fallback": 0,
+        "ignored": 0,
+        "manual": 0,
+        "planned": 0,
+        "sent": 0,
+        "skipped": 0,
+        "stale": 0
+      },
+      "runs": {
+        "apply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "boost": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "reply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        }
+      }
+    },
+    "account-b9058b1841a48893eb3a": {
+      "apply": {
+        "ai_errors": 0,
+        "dry_run_planned": 0,
+        "quota_reached": 0,
+        "sent": 0
+      },
+      "reply": {
+        "candidates": 0,
+        "errors": 0,
+        "fallback": 0,
+        "ignored": 0,
+        "manual": 0,
+        "planned": 0,
+        "sent": 0,
+        "skipped": 0,
+        "stale": 0
+      },
+      "runs": {
+        "apply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "boost": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        },
+        "reply": {
+          "failed": 0,
+          "skipped_busy": 0,
+          "started": 0
+        }
+      }
+    }
+  },
+  "schema_version": 2,
+  "timezone": "Europe/Moscow",
+  "totals": {
+    "application_ai_errors": 0,
+    "applications_dry_run_planned": 0,
+    "applications_sent": 0,
+    "replies_ignored": 0,
+    "replies_manual": 0,
+    "replies_planned": 0,
+    "replies_sent": 0,
+    "replies_stale": 0,
+    "reply_candidates": 0,
+    "reply_errors": 0,
+    "reply_fallbacks": 0,
+    "runs_failed": 0,
+    "runs_started": 0,
+    "technical_event_occurrences": 0
+  }
+}
