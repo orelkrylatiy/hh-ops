@@ -730,11 +730,13 @@ class Operation(
 
                     current_json = image_path.parent / "CURRENT.json"
                     provider_used: list[str] = []
+                    model_responses: list[tuple[str, str]] = []
                     try:
                         captcha_text = await asyncio.to_thread(
                             solve_captcha_with_opencode,
                             current_json,
                             provider_sink=provider_used,
+                            response_sink=model_responses,
                         )
                         provider = provider_used[-1] if provider_used else "unknown"
                         if captcha_text:
@@ -747,11 +749,14 @@ class Operation(
                         logger.warning("CAPTCHA recognition failed via %s: %s", provider, ex)
                         captcha_text = ""
 
-                    result_path = save_captcha_attempt_result(
-                        image_path,
-                        provider=provider,
-                        answer=captcha_text,
-                    )
+                    for response_provider, response_text in model_responses:
+                        result_path = save_captcha_attempt_result(
+                            image_path, provider=response_provider, answer=response_text
+                        )
+                    if not model_responses:
+                        result_path = save_captcha_attempt_result(
+                            image_path, provider=provider, answer=captcha_text
+                        )
                     logger.info(
                         "CAPTCHA result: provider=%s answer=%s artifact=%s",
                         provider,
@@ -813,6 +818,7 @@ class Operation(
                         save_captcha_attempt_result(
                             image_path, provider=provider, answer=captcha_text, accepted=False,
                         )
+
                     diagnostic_path.write_text(
                         json.dumps(diagnostic, ensure_ascii=False, indent=2), encoding="utf-8"
                     )
@@ -820,6 +826,11 @@ class Operation(
                         "CAPTCHA outcome=%s (attempt %d); diagnostic=%s",
                         diagnostic["outcome"], attempt + 1, diagnostic_path,
                     )
+                    if diagnostic["outcome"] == "incorrect_text":
+                        logger.info(
+                            "HH replaced the rejected CAPTCHA; capturing the next challenge"
+                        )
+                        continue
 
                 if not solved:
                     logger.error("не смог решить капчу за 5 попыток")

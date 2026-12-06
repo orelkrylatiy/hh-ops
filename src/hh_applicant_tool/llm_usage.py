@@ -27,7 +27,7 @@ def usage_path() -> Path:
 
 
 def _label(value: Any) -> str:
-    if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._:/-]{1,120}", value):
+    if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._:/#-]{1,120}", value):
         # Model IDs may contain a slash but must never contain a URL.
         if "://" not in value:
             return value

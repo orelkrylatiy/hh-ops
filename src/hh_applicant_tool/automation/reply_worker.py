@@ -360,7 +360,7 @@ def candidate_answers_to_repeated_question(messages: list[dict[str, Any]]) -> in
 
 
 def repeated_question_fallback(messages: list[dict[str, Any]]) -> str | None:
-    """Choose a bounded literal reply for consecutive identical employer turns."""
+    """Repeat the candidate's last answer to the same repeated question."""
     if not messages or message_role(messages[-1]) != EMPLOYER_ROLE:
         return None
     latest = messages[-1]
@@ -372,15 +372,14 @@ def repeated_question_fallback(messages: list[dict[str, Any]]) -> str | None:
     if "?" not in text and not QUESTION_HINT_RE.search(text) and not FOLLOWUP_HINT_RE.search(text):
         return None
 
-    # A different employer message resets the streak; applicant replies do not.
     seen_ids = {latest_id}
     answers: list[str] = []
-    repeated = False
-    used: set[str] = set()
     for item in reversed(messages[:-1]):
         role = message_role(item)
         if role == APPLICANT_ROLE:
-            answers.append(message_text(item))
+            answer = message_text(item).strip()
+            if answer:
+                answers.append(answer)
             continue
         if role != EMPLOYER_ROLE or normalize_message_text(message_text(item)) != normalized:
             break
@@ -388,14 +387,17 @@ def repeated_question_fallback(messages: list[dict[str, Any]]) -> str | None:
         if not prior_id or prior_id in seen_ids:
             continue
         seen_ids.add(prior_id)
-        repeated = True
-        used.update(answers)
-        answers.clear()
-    if not repeated or "да" in used:
-        return None
-    if "Да" in used:
-        return "repeated_question_yes_lower"
-    return "repeated_question_yes"
+        previous_answer = next(iter(answers), "")
+        if not previous_answer:
+            # Preserve the established literal fallback when the employer
+            # duplicated a question before the candidate had answered it.
+            return "repeated_question_yes"
+        if re.match(r"^\s*(?:да|yes)\b", previous_answer, re.IGNORECASE):
+            return "repeated_question_yes"
+        if len(previous_answer) > MAX_REPLY_CHARS or reply_quality_issues(previous_answer):
+            return None
+        return "repeated_question_echo:" + previous_answer
+    return None
 
 
 def classify_chat(messages: list[dict[str, Any]]) -> tuple[str, str]:
@@ -854,7 +856,10 @@ class ReplyWorker:
         else:
             action, reason = classify_chat(messages)
             options = quick_reply_options(latest)
-            if options and reason in REPEATED_QUESTION_REPLIES:
+            if options and (
+                reason in REPEATED_QUESTION_REPLIES
+                or reason.startswith("repeated_question_echo:")
+            ):
                 # Explicit buttons take precedence over free-text fallback.
                 action, reason = ACTION_MANUAL, "ui_action_hint"
             if (
@@ -929,6 +934,11 @@ class ReplyWorker:
         )
 
     def generate_reply(self, decision: ReplyDecision) -> str | None:
+        # Repeated questions reuse the candidate's own earlier answer verbatim.
+        if decision.reason.startswith("repeated_question_echo:"):
+            return decision.reason.removeprefix("repeated_question_echo:")
+        if decision.reason in REPEATED_QUESTION_REPLIES:
+            return REPEATED_QUESTION_REPLIES[decision.reason]
         # A follow-up is sent after our own application message, so there is no
         # new employer message for the model to answer. Keep it deterministic:
         # generated replies here can invent recruiter statements or contacts.
@@ -1143,6 +1153,11 @@ class ReplyWorker:
                     elif self.send_log is not None:
                         self.send_log.mark_sent(decision.chat_id, decision.expected_last_message_id)
                     stats["sent"] += 1
+                    if (
+                        decision.reason.startswith("repeated_question_echo:")
+                        or decision.reason in REPEATED_QUESTION_REPLIES
+                    ):
+                        stats["fallback"] += 1
                 else:
                     stats["errors"] += 1
             except (HHCLIError, ValueError) as exc:

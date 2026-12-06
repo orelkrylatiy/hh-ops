@@ -13,9 +13,10 @@ CONFIG_FILE="${CONFIG_DIR:-$PROJECT_ROOT/config}/$PROFILE/config.json"
 
 for PORT in "${PORTS[@]}"; do
     PROXY_URL="socks5h://127.0.0.1:$PORT"
-    if curl --silent --fail --show-error --connect-timeout 5 --max-time 12 \
-        --proxy "$PROXY_URL" --output /dev/null https://hh.ru/robots.txt; then
-        python3 - "$CONFIG_FILE" "$PROXY_URL" <<'PY'
+    for ATTEMPT in 1 2; do
+        if curl --silent --fail --show-error --connect-timeout 5 --max-time 12 \
+            --proxy "$PROXY_URL" --output /dev/null https://hh.ru/robots.txt; then
+            python3 - "$CONFIG_FILE" "$PROXY_URL" <<'PY'
 import json
 import os
 import pathlib
@@ -41,9 +42,13 @@ except BaseException:
         pass
     raise
 PY
-        echo "HH_PROXY_SELECTED profile=$PROFILE port=$PORT"
-        exit 0
-    fi
+            echo "HH_PROXY_SELECTED profile=$PROFILE port=$PORT"
+            exit 0
+        fi
+        if [[ "$ATTEMPT" == 1 ]]; then
+            sleep 1
+        fi
+    done
 done
 
 echo "HH_PROXY_UNAVAILABLE profile=$PROFILE ports=$(IFS=,; echo "${PORTS[*]}")" >&2

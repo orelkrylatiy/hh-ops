@@ -14,7 +14,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -59,10 +59,10 @@ def _run_kimi_api(
     files: Sequence[str | Path] = (),
     timeout: float = 120,
 ) -> str | None:
-    """Try Kimi K3.1 Pro first, including attached images; return None to fall back."""
+    """Try Kimi K3.1 Pro as a fallback, including attached images."""
     api_key = _kimi_api_key()
     if not api_key:
-        logger.info("Kimi API key is not configured; using OpenCode fallback")
+        logger.info("Kimi API key is not configured; skipping Kimi fallback")
         return None
 
     content: str | list[dict[str, object]] = prompt
@@ -72,13 +72,13 @@ def _run_kimi_api(
             path = Path(file_path)
             mime_type, _ = mimetypes.guess_type(path.name)
             if not mime_type or not mime_type.startswith("image/") or not path.is_file():
-                logger.info("Kimi API cannot attach a non-image file; using OpenCode fallback")
+                logger.info("Kimi API cannot attach a non-image file; skipping Kimi fallback")
                 return None
             try:
                 encoded = base64.b64encode(path.read_bytes()).decode("ascii")
             except OSError as exc:
                 logger.info(
-                    "Kimi API cannot read an image file (%s); using OpenCode fallback",
+                    "Kimi API cannot read an image file (%s); skipping Kimi fallback",
                     type(exc).__name__,
                 )
                 return None
@@ -140,16 +140,16 @@ def _run_kimi_api(
                 )
                 time.sleep(delay)
                 continue
-            logger.warning("Kimi API unavailable (HTTP %s); using OpenCode fallback", exc.code)
+            logger.warning("Kimi API unavailable (HTTP %s); skipping Kimi fallback", exc.code)
             return None
         except Exception as exc:  # noqa: BLE001
             record_usage(
                 "kimi-http", model, started=started, operation=operation, status="request_error",
             )
-            logger.warning("Kimi API request failed (%s); using OpenCode fallback", type(exc).__name__)
+            logger.warning("Kimi API request failed (%s); skipping Kimi fallback", type(exc).__name__)
             return None
     if result is None:
-        logger.warning("Kimi API returned no response after retries; using OpenCode fallback")
+        logger.warning("Kimi API returned no response after retries; skipping Kimi fallback")
         return None
 
     record_usage(
@@ -168,7 +168,7 @@ def _run_kimi_api(
     if isinstance(answer, str) and answer.strip():
         logger.info("Kimi API response received: model=%s chars=%d", model, len(answer.strip()))
         return answer.strip()
-    logger.warning("Kimi API returned no text; using OpenCode fallback")
+    logger.warning("Kimi API returned no text; skipping Kimi fallback")
     return None
 
 
@@ -275,7 +275,7 @@ def spawn_opencode(
     raise last_error or RuntimeError("Unable to start OpenCode")
 
 
-def run_opencode(
+def _run_opencode_cli(
     prompt: str,
     *,
     models: Sequence[str] = (OPENCODE_PRIMARY_MODEL, OPENCODE_FALLBACK_MODEL),
@@ -285,7 +285,7 @@ def run_opencode(
     standalone: bool = False,
     provider_sink: list[str] | None = None,
 ) -> str:
-    """Run OpenCode and return its textual answer for the caller to consume."""
+    """Run only the OpenCode CLI and return its textual answer."""
     started_at = time.monotonic()
     logger.info(
         "OpenCode start: models=%s standalone=%s files=%d timeout=%ss",
@@ -294,11 +294,6 @@ def run_opencode(
         len(files),
         timeout,
     )
-    kimi_answer = _run_kimi_api(prompt, files=files, timeout=timeout)
-    if kimi_answer is not None:
-        if provider_sink is not None:
-            provider_sink.append("kimi-http")
-        return kimi_answer
     if provider_sink is not None:
         provider_sink.append("opencode-cli")
     cli_started = time.monotonic()
@@ -384,6 +379,74 @@ def run_opencode(
     )
 
 
+def run_opencode(
+    prompt: str,
+    *,
+    models: Sequence[str] = (OPENCODE_PRIMARY_MODEL, OPENCODE_FALLBACK_MODEL),
+    cwd: str | None = None,
+    timeout: float = 300,
+    files: Sequence[str | Path] = (),
+    standalone: bool = False,
+    provider_sink: list[str] | None = None,
+    opencode_attempts: int = 1,
+    allow_kimi_fallback: bool = True,
+    response_is_valid: Callable[[str], bool] | None = None,
+    response_sink: list[tuple[str, str]] | None = None,
+) -> str:
+    """Try OpenCode first, retry it as configured, then use Kimi as fallback."""
+    if opencode_attempts < 1:
+        raise ValueError("opencode_attempts must be at least one")
+
+    cli_error: Exception | None = None
+    for attempt in range(opencode_attempts):
+        try:
+            answer = _run_opencode_cli(
+                prompt,
+                models=models,
+                cwd=cwd,
+                timeout=timeout,
+                files=files,
+                standalone=standalone,
+                provider_sink=provider_sink,
+            )
+            answer = answer.strip()
+            if answer and response_sink is not None:
+                response_sink.append(("opencode-cli", answer))
+            if answer and (response_is_valid is None or response_is_valid(answer)):
+                return answer
+            cli_error = RuntimeError("OpenCode returned an empty or invalid response")
+        except Exception as exc:  # noqa: BLE001
+            cli_error = exc
+        if attempt + 1 < opencode_attempts:
+            logger.warning(
+                "OpenCode attempt %d/%d failed; retrying the same provider",
+                attempt + 1,
+                opencode_attempts,
+            )
+
+    if not allow_kimi_fallback:
+        if cli_error is not None:
+            raise cli_error
+        return ""
+
+    if cli_error is not None:
+        logger.warning(
+            "OpenCode primary failed after %d attempt(s); trying Kimi fallback (%s)",
+            opencode_attempts,
+            type(cli_error).__name__,
+        )
+    kimi_answer = _run_kimi_api(prompt, files=files, timeout=timeout)
+    if kimi_answer is not None:
+        if response_sink is not None and kimi_answer.strip():
+            response_sink.append(("kimi-http", kimi_answer.strip()))
+        if provider_sink is not None:
+            provider_sink.append("kimi-http")
+        return kimi_answer
+    if cli_error is not None:
+        raise cli_error
+    return ""
+
+
 def _completed_opencode_text(output: str) -> tuple[str, bool, list[str]]:
     """Only accept text from a turn explicitly completed by the CLI."""
     parts: list[str] = []
@@ -417,6 +480,9 @@ def solve_captcha_with_opencode(
     current_json: Path,
     *,
     provider_sink: list[str] | None = None,
+    force_kimi: bool = False,
+    force_opencode: bool = False,
+    response_sink: list[tuple[str, str]] | None = None,
 ) -> str:
     """Ask OpenCode to inspect the image referenced by CURRENT.json."""
     metadata = json.loads(current_json.read_text(encoding="utf-8"))
@@ -443,25 +509,58 @@ def solve_captcha_with_opencode(
     # CAPTCHA uses only the explicitly selected vision model. A timeout must
     # not silently repeat that model via the general text fallback setting.
     model = OPENCODE_CAPTCHA_MODEL
-    try:
-        answer = run_opencode(
-            prompt,
-            models=(model,),
-            cwd=str(current_json.parent.parent.parent),
-            files=image_variants,
-            timeout=timeout,
-            standalone=True,
-            provider_sink=provider_sink,
+    used_providers = provider_sink if provider_sink is not None else []
+
+    def valid_captcha_text(value: str) -> bool:
+        return bool(
+            re.fullmatch(r"[А-Яа-яЁёA-Za-z-]+ [А-Яа-яЁёA-Za-z-]+", value)
+            and re.search(r"[А-Яа-яЁё]", value)
         )
-    except Exception as exc:
-        logger.warning("OpenCode captcha model failed: model=%s error=%s", model, exc)
-        return ""
+
+    if force_kimi and force_opencode:
+        raise ValueError("force_kimi and force_opencode cannot both be true")
+    collected_responses: list[tuple[str, str]] = []
+    if force_kimi:
+        answer = _run_kimi_api(prompt, files=image_variants, timeout=timeout)
+        if answer is None:
+            return ""
+        used_providers.append("kimi-http")
+        if answer.strip():
+            collected_responses.append(("kimi-http", answer.strip()))
+    else:
+        try:
+            answer = run_opencode(
+                prompt,
+                models=(model,),
+                cwd=str(current_json.parent.parent.parent),
+                files=image_variants,
+                timeout=timeout,
+                standalone=True,
+                provider_sink=used_providers,
+                opencode_attempts=1 if force_opencode else 2,
+                allow_kimi_fallback=not force_opencode,
+                response_is_valid=lambda value: valid_captcha_text(
+                    _normalize_captcha_text(value)
+                ),
+                response_sink=collected_responses,
+            )
+        except Exception as exc:
+            logger.warning("CAPTCHA providers failed, including Kimi fallback: %s", exc)
+            return ""
     normalized = _normalize_captcha_text(answer)
-    # This path asks for two Russian words, not an arbitrary token from prose.
-    if not re.fullmatch(r"[А-Яа-яЁёA-Za-z-]+ [А-Яа-яЁёA-Za-z-]+", normalized) or not re.search(
-        r"[А-Яа-яЁё]", normalized
-    ):
-        logger.warning("OpenCode captcha response rejected: model=%s reason=invalid_ocr_format", model)
+    if response_sink is not None:
+        response_sink.extend(
+            (provider, _normalize_captcha_text(value))
+            for provider, value in collected_responses
+            if _normalize_captcha_text(value)
+        )
+
+    if not valid_captcha_text(normalized):
+        logger.warning("CAPTCHA response rejected: reason=invalid_ocr_format")
         return ""
-    logger.info("OpenCode captcha model returned: model=%s chars=%d", model, len(normalized))
+    logger.info(
+        "CAPTCHA OCR returned: provider=%s chars=%d",
+        used_providers[-1] if used_providers else "unknown",
+        len(normalized),
+    )
     return normalized
