@@ -1,65 +1,15 @@
 {
-  "generated_at": "2026-12-06T01:00:11.310158+03:00",
+  "generated_at": "2026-12-06T03:00:11.573440+03:00",
   "period_timezone": "UTC",
   "source_exists": {
     "hh_ops": true,
     "humanizer": true
   },
   "diagnostics_days_1": {
-    "generation_status": {
-      "success": 418,
-      "error": 1
-    },
-    "provider_attempts": {
-      "deepseek-http": {
-        "success": 506
-      }
-    }
+    "generation_status": {},
+    "provider_attempts": {}
   },
-  "days_1": [
-    {
-      "provider": "deepseek-http",
-      "model": "deepseek-flash",
-      "operation": "humanizer",
-      "requests": 506.0,
-      "errors": 0.0,
-      "usage_known": 506.0,
-      "input_tokens": 1815392.0,
-      "output_tokens": 33358.0,
-      "reasoning_tokens": 0.0,
-      "total_tokens": 1848750.0,
-      "cached_tokens": 1446598.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 0.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    },
-    {
-      "provider": "opencode-cli",
-      "model": "other",
-      "operation": "image",
-      "requests": 23.0,
-      "errors": 0.0,
-      "usage_known": 23.0,
-      "input_tokens": 71668.0,
-      "output_tokens": 276.0,
-      "reasoning_tokens": 16279.0,
-      "total_tokens": 71944.0,
-      "cached_tokens": 0.0,
-      "cache_read_input_tokens": 0.0,
-      "cache_creation_input_tokens": 0.0,
-      "reported_cost_usd": 0.0,
-      "reported_cost_calls": 0.0,
-      "native_cost": 0.0,
-      "native_cost_calls": 23.0,
-      "estimated_usd": 0.0,
-      "estimated_calls": 0.0
-    }
-  ],
+  "days_1": [],
   "days_7": [
     {
       "provider": "deepseek-http",
