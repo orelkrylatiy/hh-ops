@@ -6,7 +6,7 @@
   },
   "code_revision": "48dca2148710",
   "date": "2026-12-05",
-  "generated_at": "2026-12-06T13:00:09+03:00",
+  "generated_at": "2026-12-06T15:00:13+03:00",
   "logs": {
     "events": {
       "rate_limit": 8,
@@ -15,10 +15,10 @@
     "files_by_source": {
       "cron": 1,
       "other": 6,
-      "profile": 13,
+      "profile": 14,
       "wrapper": 15
     },
-    "files_scanned": 35,
+    "files_scanned": 36,
     "levels": {
       "debug": 37669,
       "error": 3,
