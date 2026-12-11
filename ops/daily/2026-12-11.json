@@ -6,7 +6,7 @@
   },
   "code_revision": "361421b2ba99",
   "date": "2026-12-11",
-  "generated_at": "2026-12-11T11:00:12+03:00",
+  "generated_at": "2026-12-11T13:00:13+03:00",
   "logs": {
     "events": {
       "rate_limit": 2,
@@ -20,12 +20,12 @@
     },
     "files_scanned": 39,
     "levels": {
-      "debug": 7844,
-      "error": 6,
-      "info": 2397,
-      "warning": 1729
+      "debug": 11246,
+      "error": 12,
+      "info": 3586,
+      "warning": 2871
     },
-    "lines_for_day": 12104
+    "lines_for_day": 17843
   },
   "privacy": {
     "aggregate_only": true,
@@ -49,13 +49,13 @@
         "sent": 0
       },
       "reply": {
-        "candidates": 17,
-        "errors": 3,
-        "fallback": 1,
-        "ignored": 3,
+        "candidates": 35,
+        "errors": 7,
+        "fallback": 3,
+        "ignored": 9,
         "manual": 0,
         "planned": 0,
-        "sent": 11,
+        "sent": 19,
         "skipped": 0,
         "stale": 0
       },
@@ -85,13 +85,13 @@
         "sent": 5
       },
       "reply": {
-        "candidates": 18,
-        "errors": 3,
+        "candidates": 26,
+        "errors": 5,
         "fallback": 0,
-        "ignored": 3,
-        "manual": 3,
+        "ignored": 5,
+        "manual": 5,
         "planned": 0,
-        "sent": 9,
+        "sent": 11,
         "skipped": 0,
         "stale": 0
       },
@@ -121,13 +121,13 @@
         "sent": 4
       },
       "reply": {
-        "candidates": 21,
+        "candidates": 38,
         "errors": 0,
-        "fallback": 3,
-        "ignored": 10,
-        "manual": 5,
+        "fallback": 7,
+        "ignored": 18,
+        "manual": 9,
         "planned": 0,
-        "sent": 6,
+        "sent": 11,
         "skipped": 0,
         "stale": 0
       },
@@ -157,10 +157,10 @@
         "sent": 1
       },
       "reply": {
-        "candidates": 7,
+        "candidates": 9,
         "errors": 0,
         "fallback": 0,
-        "ignored": 3,
+        "ignored": 5,
         "manual": 0,
         "planned": 0,
         "sent": 4,
@@ -193,11 +193,11 @@
         "sent": 1
       },
       "reply": {
-        "candidates": 15,
+        "candidates": 25,
         "errors": 0,
         "fallback": 0,
-        "ignored": 12,
-        "manual": 3,
+        "ignored": 20,
+        "manual": 5,
         "planned": 0,
         "sent": 0,
         "skipped": 0,
@@ -228,14 +228,14 @@
     "application_ai_errors": 0,
     "applications_dry_run_planned": 0,
     "applications_sent": 11,
-    "replies_ignored": 31,
-    "replies_manual": 11,
+    "replies_ignored": 57,
+    "replies_manual": 19,
     "replies_planned": 0,
-    "replies_sent": 30,
+    "replies_sent": 45,
     "replies_stale": 0,
-    "reply_candidates": 78,
-    "reply_errors": 6,
-    "reply_fallbacks": 4,
+    "reply_candidates": 133,
+    "reply_errors": 12,
+    "reply_fallbacks": 10,
     "runs_failed": 2,
     "runs_started": 15,
     "technical_event_occurrences": 13
