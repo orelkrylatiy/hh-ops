@@ -6,11 +6,11 @@
   },
   "code_revision": "361421b2ba99",
   "date": "2026-12-15",
-  "generated_at": "2026-12-15T19:00:17+03:00",
+  "generated_at": "2026-12-15T21:00:19+03:00",
   "logs": {
     "events": {
       "rate_limit": 4,
-      "timeout": 54
+      "timeout": 55
     },
     "files_by_source": {
       "cron": 1,
@@ -20,11 +20,11 @@
     },
     "files_scanned": 42,
     "levels": {
-      "debug": 28298,
-      "info": 9322,
-      "warning": 7124
+      "debug": 31732,
+      "info": 10527,
+      "warning": 8280
     },
-    "lines_for_day": 45233
+    "lines_for_day": 51059
   },
   "privacy": {
     "aggregate_only": true,
@@ -48,13 +48,13 @@
         "sent": 200
       },
       "reply": {
-        "candidates": 126,
+        "candidates": 141,
         "errors": 0,
-        "fallback": 1,
-        "ignored": 47,
-        "manual": 16,
+        "fallback": 2,
+        "ignored": 53,
+        "manual": 18,
         "planned": 0,
-        "sent": 63,
+        "sent": 70,
         "skipped": 0,
         "stale": 0
       },
@@ -67,7 +67,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 2
+          "started": 3
         },
         "reply": {
           "failed": 0,
@@ -84,13 +84,13 @@
         "sent": 10
       },
       "reply": {
-        "candidates": 53,
+        "candidates": 63,
         "errors": 0,
-        "fallback": 2,
-        "ignored": 24,
-        "manual": 25,
+        "fallback": 4,
+        "ignored": 28,
+        "manual": 29,
         "planned": 0,
-        "sent": 4,
+        "sent": 6,
         "skipped": 0,
         "stale": 0
       },
@@ -103,7 +103,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 2
+          "started": 3
         },
         "reply": {
           "failed": 0,
@@ -120,13 +120,13 @@
         "sent": 9
       },
       "reply": {
-        "candidates": 94,
+        "candidates": 108,
         "errors": 0,
-        "fallback": 8,
-        "ignored": 35,
-        "manual": 40,
+        "fallback": 10,
+        "ignored": 43,
+        "manual": 44,
         "planned": 0,
-        "sent": 19,
+        "sent": 21,
         "skipped": 0,
         "stale": 0
       },
@@ -139,7 +139,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 2
+          "started": 3
         },
         "reply": {
           "failed": 0,
@@ -156,10 +156,10 @@
         "sent": 1
       },
       "reply": {
-        "candidates": 22,
+        "candidates": 24,
         "errors": 0,
         "fallback": 8,
-        "ignored": 12,
+        "ignored": 14,
         "manual": 0,
         "planned": 0,
         "sent": 10,
@@ -175,7 +175,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 2
+          "started": 3
         },
         "reply": {
           "failed": 0,
@@ -192,11 +192,11 @@
         "sent": 4
       },
       "reply": {
-        "candidates": 121,
+        "candidates": 142,
         "errors": 0,
         "fallback": 0,
-        "ignored": 96,
-        "manual": 24,
+        "ignored": 113,
+        "manual": 28,
         "planned": 0,
         "sent": 1,
         "skipped": 0,
@@ -211,7 +211,7 @@
         "boost": {
           "failed": 0,
           "skipped_busy": 0,
-          "started": 2
+          "started": 3
         },
         "reply": {
           "failed": 0,
@@ -227,16 +227,16 @@
     "application_ai_errors": 0,
     "applications_dry_run_planned": 0,
     "applications_sent": 224,
-    "replies_ignored": 214,
-    "replies_manual": 105,
+    "replies_ignored": 251,
+    "replies_manual": 119,
     "replies_planned": 0,
-    "replies_sent": 97,
+    "replies_sent": 108,
     "replies_stale": 0,
-    "reply_candidates": 416,
+    "reply_candidates": 478,
     "reply_errors": 0,
-    "reply_fallbacks": 19,
+    "reply_fallbacks": 24,
     "runs_failed": 0,
-    "runs_started": 30,
-    "technical_event_occurrences": 58
+    "runs_started": 35,
+    "technical_event_occurrences": 59
   }
 }
